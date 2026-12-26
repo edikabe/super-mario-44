@@ -5,6 +5,7 @@ const letters: Record<string, string[]> = {
   P: ['1111110', '1111111', '1100011', '1100011', '1111111', '1111110', '1100000', '1100000'],
   M: ['110000011', '111000111', '111101111', '110111011', '110010011', '110000011', '110000011', '110000011'],
   I: ['1111', '1111', '0110', '0110', '0110', '0110', '1111', '1111'],
+  '6': ['0011110', '0111110', '1100000', '1111110', '1100011', '1100011', '1111111', '0111110'],
   '4': ['0001110', '0011110', '0110110', '1100110', '1111111', '1111111', '0000110', '0000110'],
   L: ['110000', '110000', '110000', '110000', '110000', '110000', '111111', '111111'],
   '-': ['00000', '00000', '00000', '11111', '11111', '00000', '00000', '00000'],
@@ -48,12 +49,23 @@ function word(text: string, z: number, y: number, outline: number, colors: strin
 const logoImage = layer(320, 145, () => {
   const gold = ['#ffdf43', '#ffbc28', '#ff9921', '#ae3a3b']
   word('SUPER', 3, 5, 4, gold)
-  word('MARIO 44', 5, 40, 5, ['#fffee6', '#ffe9b2', '#ffcd88', '#bd5150'])
+  word('MARIO 64', 5, 40, 5, ['#fffee6', '#ffe9b2', '#ffcd88', '#bd5150'])
+  // A red marker correction, not another typeset digit.
+  const marker = '#ed253c'
+  line(223, 39, 261, 79, ink, 6)
+  line(224, 40, 262, 80, marker, 4)
+  line(224, 39, 250, 63, marker, 2)
+  for (const [pad, color] of [[4, ink], [2, white], [0, marker]] as const) {
+    const width = 5 + 2 * pad
+    line(259 - pad, 5 - pad, 245 - pad, 29 - pad, color, width)
+    line(245 - pad, 29 - pad, 274 - pad, 22 - pad, color, width)
+    line(265 - pad, 12 - pad, 268 - pad, 37 - pad, color, width)
+  }
   word('VOYAGE EN', 2, 96, 3, gold)
   word('LOIRE-ATLANTIQUE', 2, 119, 3, gold)
   for (let side of [-1, 1])
     at(
-      160 + side * 71,
+      side === 1 ? 227 : 89,
       14,
       () => {
         for (let i = -1; i <= 1; i++) {
