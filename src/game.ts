@@ -1,3 +1,4 @@
+import { Count, courtyard } from './count.ts'
 import { defend, keeperPose, type Save, type Challenge } from './defense.ts'
 export type GameEvent =
   | 'jump'
@@ -24,6 +25,14 @@ export type GameEvent =
   | 'crystal'
   | 'launch'
   | 'shatter'
+  | 'rewind'
+  | 'projector'
+  | 'chime'
+  | 'duel'
+  | 'cast'
+  | 'rush'
+  | 'open'
+  | 'breakArmor'
 type Notify = (event: GameEvent, x?: number, y?: number) => void
 export interface Platform {
   x: number
@@ -141,7 +150,7 @@ export const stages: Stage[] = [
   {
     place: 'baule',
     name: 'La Baule',
-    end: 2180,
+    end: 2240,
     restart: 840,
     platforms: [
       floor(-20, 308),
@@ -149,20 +158,20 @@ export const stages: Stage[] = [
       floor(581, 690, -53),
       floor(760, 1090),
       floor(1160, 1290, -110),
-      floor(1350, 1460, -56),
-      floor(1525, 1860),
-      floor(1930, 2030, -38),
-      floor(2108, 2470),
+      floor(1350, 1520, -56),
+      floor(1585, 1920),
+      floor(1990, 2090, -38),
+      floor(2168, 2530),
     ],
     springs: [[1042, 0]],
     crystals: [[812, -31]],
     enemies: [
       ['worm', 291, 0, 6],
       ['gull', 536, -42, 23],
-      ['crab', 899, 0, 8],
-      ['crab', 950, 0, 8],
-      ['worm', 1674, 0, 32],
-      ['gull', 2060, -38, 30],
+      ['crab', 918, 0, 22],
+      ['crab', 1492, -56, 18],
+      ['worm', 1734, 0, 32],
+      ['gull', 2120, -38, 30],
     ],
     biscuits: [
       [190, -24],
@@ -176,15 +185,15 @@ export const stages: Stage[] = [
       [916, -109],
       [1104, -185],
       [1180, -162],
-      [1664, -110],
-      [1887, -109],
-      [2067, -148],
+      [1724, -110],
+      [1947, -109],
+      [2127, -148],
     ],
   },
   {
     place: 'guerande',
     name: 'Marais de Guérande',
-    end: 2490,
+    end: 2850,
     restart: 900,
     platforms: [
       floor(-20, 240),
@@ -196,18 +205,19 @@ export const stages: Stage[] = [
       salt(1316, 1372, -88),
       salt(1480, 1540, -52),
       floor(1660, 1960),
-      salt(2058, 2130, -43),
-      salt(2222, 2290, -70),
-      floor(2395, 2620),
+      floor(2044, 2320),
+      salt(2418, 2490, -43),
+      salt(2582, 2650, -70),
+      floor(2755, 2980),
     ],
     crystals: [[1508, -86]],
     enemies: [
       ['shrimp', 292, channelY + 32, 10],
       ['gull', 620, -76, 18],
-      ['crab', 1785, 0, 8],
-      ['crab', 1836, 0, 8],
-      ['shrimp', 2178, channelY + 32, 15],
-      ['gull', 2350, -43, 18],
+      ['crab', 1806, 0, 24],
+      ['crab', 2173, 0, 23],
+      ['shrimp', 2538, channelY + 32, 15],
+      ['gull', 2710, -43, 18],
     ],
     biscuits: [
       [155, -24],
@@ -222,8 +232,8 @@ export const stages: Stage[] = [
       [1434, -198],
       [1798, -108],
       [2014, -110],
-      [2179, -153],
-      [2341, -180],
+      [2173, -110],
+      [2701, -180],
     ],
   },
   {
@@ -322,7 +332,7 @@ export const stages: Stage[] = [
   {
     place: 'navibus',
     name: 'Navibus Loire',
-    end: 2550,
+    end: 2818,
     restart: 1112,
     platforms: [
       floor(-20, 253),
@@ -330,20 +340,20 @@ export const stages: Stage[] = [
       ride(478, -7, 130, 890, 'boat'),
       floor(1084, 1247),
       floor(1324, 1432, -51, 'pontoon'),
-      floor(1518, 1620, -37, 'pontoon'),
-      floor(1702, 1980),
-      ride(2050, -28, 118, 2260, 'boat'),
-      floor(2450, 2670),
+      floor(1518, 1840, -37, 'pontoon'),
+      floor(1924, 2248),
+      ride(2318, -28, 118, 2528, 'boat'),
+      floor(2718, 2938),
     ],
     crystals: [[1565, -70]],
     enemies: [
       ['fish', 290, channelY + 34, 12],
       ['gull', 759, -30, 12],
       ['fish', 1288, channelY + 34, 14],
-      ['crab', 1797, 0, 8],
-      ['crab', 1848, 0, 8],
-      ['fish', 2020, channelY + 34, 12],
-      ['gull', 2398, -30, 18],
+      ['crab', 1691, -37, 26],
+      ['crab', 2090, 0, 28],
+      ['fish', 2288, channelY + 34, 12],
+      ['gull', 2666, -30, 18],
     ],
     biscuits: [
       [158, -24],
@@ -355,10 +365,10 @@ export const stages: Stage[] = [
       [984, -81],
       [1280, -110],
       [1458, -160],
-      [1637, -146],
-      [1825, -110],
-      [2016, -107],
-      [2404, -136],
+      [1691, -146],
+      [2090, -110],
+      [2284, -107],
+      [2672, -136],
     ],
   },
   {
@@ -532,8 +542,8 @@ export const stages: Stage[] = [
   },
   {
     place: 'castle',
-    name: 'Château d’Anne de Bretagne',
-    end: 2300,
+    name: 'Château des ducs de Bretagne',
+    end: courtyard.right - 70,
     restart: 844,
     platforms: [
       floor(-20, 260),
@@ -544,7 +554,7 @@ export const stages: Stage[] = [
       floor(1333, 1410, -68),
       floor(1528, 1800),
       floor(1902, 1978, -46),
-      floor(2082, 2640),
+      floor(2082, courtyard.right + 380),
     ],
     springs: [[986, 0]],
     enemies: [
@@ -635,6 +645,7 @@ const fireDurationTicks = Math.round(2.75 / dt)
 const shotSpeed = 600,
   ballGravity = 1250
 const saltDurationTicks = Math.round(3 / dt)
+export const passageDuration = { rewind: 5.4, forward: 2.25 }
 export const stageLives = 3
 export class Run {
   private emit: Notify
@@ -646,6 +657,7 @@ export class Run {
   shower = 0
   kite = 0
   inPort = 0
+  passage?: { kind: keyof typeof passageDuration; age: number }
   bikeDock?: number
   honkedAt = -Infinity
   get nearbyDock() {
@@ -660,6 +672,7 @@ export class Run {
   stage = stages[0]
   clock = 0
   checkpoint = false
+  count?: Count
   goalTime: number | null = null
   goalFrom = { x: 0, y: 0 }
   fireballs: Item[] = []
@@ -708,17 +721,19 @@ export class Run {
     if (!this.gameOver) return
     // Replay only this stage: its biscuits become available again, not duplicates.
     this.score -= this.items.length - this.remaining
-    this.enter(this.index)
+    this.enter(this.index, true)
   }
-  enter(index: number) {
+  enter(index: number, retry = false) {
     this.lives = stageLives
     this.shower = 0
     this.kite = 0
     this.inPort = 0
     this.index = index
     this.stage = stages[index]
+    this.passage = !retry && this.stage.place === 'lu' ? { kind: 'rewind', age: 0 } : undefined
     this.clock = 0
     this.checkpoint = false
+    this.count = undefined
     this.items = this.stage.biscuits.map(([x, y]) => ({ x, y, taken: false }))
     this.spawn()
     this.emit('enter')
@@ -747,7 +762,11 @@ export class Run {
       facing: -1,
       range,
     }))
-    this.x = this.checkpoint ? this.stage.restart : 76
+    if (this.count) {
+      this.count = new Count()
+      this.enemies = []
+    }
+    this.x = this.count ? courtyard.left : this.checkpoint ? this.stage.restart : 76
     this.y = 0
     this.vx = 0
     this.vy = 0
@@ -769,7 +788,7 @@ export class Run {
     return !enemy.dead && enemy.challenge?.pose === 'slide'
   }
   action() {
-    if (this.wait || this.gameOver || this.finished || this.shower) return
+    if (this.passage || this.wait || this.gameOver || this.finished || this.shower) return
     if (this.saltTicks) return this.launchShard()
     if (this.onPitch && !this.shot && this.goalTime === null) this.kickRequested = true
     const lane = this.stage.biclown
@@ -821,6 +840,18 @@ export class Run {
     const step = 560 * dt
     for (let i = this.shards.length - 1; i >= 0; i--) {
       const shot = this.shards[i]
+      const boss = this.count
+      if (boss) {
+        const delta = (boss.x - shot.x) * shot.direction
+        shot.x += step * shot.direction
+        shot.y += Math.max(-step, Math.min(step, -30 - shot.y))
+        if (delta >= -25 && delta < step + 22 && shot.y >= -boss.height - 8) {
+          this.shards.splice(i, 1)
+          if (!this.damageCount(boss)) this.emit('block', shot.x, shot.y)
+          else return
+        } else if (delta < -25) this.shards.splice(i, 1)
+        continue
+      }
       if (shot.target?.dead) shot.target = undefined
       if (!shot.target) {
         shot.x += step * shot.direction
@@ -847,6 +878,46 @@ export class Run {
         shot.y += (step * dy) / distance
       }
     }
+  }
+  private damageCount(boss: Count) {
+    if (!boss.hit()) return false
+    this.crystals = []
+    this.shards = []
+    this.saltTicks = 0
+    this.emit(boss.beaten ? 'blast' : 'breakArmor', boss.x, -32)
+    return true
+  }
+  private duel(oldY: number) {
+    if (!this.count) {
+      if (this.x < courtyard.left) return
+      this.count = new Count()
+      this.enemies = []
+      this.checkpoint = true
+      this.emit('duel', courtyard.left, -32)
+    }
+    const boss = this.count
+    this.x = Math.max(courtyard.left, Math.min(courtyard.right, this.x))
+    const cue = boss.advance(dt)
+    if (cue) {
+      if (cue === 'open') {
+        // One fresh crystal per opening, on the safe side of the courtyard.
+        this.crystals = [{ x: boss.crystalX, y: -32, taken: false }]
+      }
+      this.emit(cue, boss.x, -24)
+    }
+    if (
+      boss.vulnerable &&
+      this.vy > 0 &&
+      oldY <= -boss.height &&
+      this.y >= -boss.height &&
+      Math.abs(this.x - boss.x) < 31
+    ) {
+      this.damageCount(boss)
+      this.vy = -310
+      this.spring = true
+      this.y = -boss.height
+    }
+    if (boss.touches(this.x, this.y)) this.fall()
   }
   private scoreGoal(x: number, y: number) {
     if (this.shot?.fire) this.emit('blast', this.goalX + 18, -26)
@@ -1013,10 +1084,10 @@ export class Run {
     })
   }
   jump() {
-    this.buffer = 0.13
+    if (!this.passage) this.buffer = 0.13
   }
   fall() {
-    if (this.wait || !this.lives || this.finished) return
+    if (this.passage || this.wait || !this.lives || this.finished) return
     this.lives--
     this.wait = 0.42
     this.falls++
@@ -1024,6 +1095,18 @@ export class Run {
   }
   tick(axis: number, held: boolean) {
     if (this.finished || this.gameOver) return
+    // Run the two reels on fixed ticks, independently of the stage timer and physics.
+    if (this.passage) {
+      const reel = this.passage
+      reel.age += dt
+      if (reel.kind === 'rewind' && reel.age >= 0.65 && reel.age - dt < 0.65) this.emit('rewind')
+      if (reel.age >= passageDuration[reel.kind]) {
+        this.passage = undefined
+        if (reel.kind === 'forward') this.enter(this.index + 1)
+        else this.emit('projector')
+      }
+      return
+    }
     if (this.goalTime !== null) {
       this.clock += dt
       // A volley can score in midair. Finish the landing before leaving the pitch.
@@ -1059,6 +1142,10 @@ export class Run {
       if (!this.wait && this.lives) this.spawn()
       return
     }
+    if (this.count?.beaten) {
+      axis = this.count.pose === 'gone' ? Math.sign(this.stage.end - this.x) : 0
+      this.buffer = 0
+    }
     const oldY = this.y
     this.movePlatforms(axis)
     if (axis) this.face = axis
@@ -1079,7 +1166,7 @@ export class Run {
     this.buffer -= dt
     this.grace -= dt
     this.x = Math.max(10, this.x + dt * (this.vx + (this.support?.speed || 0)))
-    this.x = Math.min(this.x, this.stage.end + 24)
+    this.x = Math.min(this.x, this.count ? courtyard.right : this.stage.end + 24)
     // Prevent walking off a moving vehicle by accident. Jumping is still free.
     if (this.support?.stop && this.support.x < this.support.stop)
       this.x = Math.min(this.x, this.support.x + this.support.w - 12)
@@ -1136,6 +1223,10 @@ export class Run {
       this.advanceBall()
       if (this.goalTime !== null) return
     }
+    if (this.stage.place === 'castle') {
+      this.duel(oldY)
+      if (this.wait) return
+    }
     this.advanceShards()
     for (const e of this.enemies) {
       if (e.dead || e.fleeing) continue
@@ -1172,11 +1263,24 @@ export class Run {
         return
       }
     }
-    if (!this.onPitch && this.x >= this.stage.end && this.support) {
+    if (
+      !this.onPitch &&
+      this.support &&
+      (this.count ? Math.abs(this.x - this.stage.end) < 2 : this.x >= this.stage.end)
+    ) {
       if (this.index === stages.length - 1) {
+        if (this.count?.pose !== 'gone') return
+        this.x = this.stage.end
         this.face = 1
         this.finished = true
         this.emit('win', this.x, this.y - 32)
+      } else if (this.stage.place === 'lu') {
+        this.passage = { kind: 'forward', age: 0 }
+        this.face = 1
+        this.vx = 0
+        this.shards = []
+        this.saltTicks = 0
+        this.emit('chime')
       } else if (this.stage.place === 'baule') {
         this.kite = dt
         this.vx = 0

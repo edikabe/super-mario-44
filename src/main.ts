@@ -135,14 +135,22 @@ function pauseControls() {
 }
 function updateTouch() {
   $('#touch').hidden =
-    !touch || mode !== 'playing' || usingPad || run.finished || !!run.inPort || run.goalTime !== null
+    !touch ||
+    mode !== 'playing' ||
+    usingPad ||
+    run.finished ||
+    run.count?.beaten ||
+    !!run.inPort ||
+    !!run.passage ||
+    run.goalTime !== null
 }
 function show(next: Mode) {
   mode = next
   resetInput()
   $('#credits').hidden = true
   $('#title').hidden = mode !== 'menu'
-  $('#hud').hidden = $('#pause').hidden = mode !== 'playing'
+  $('#pause').hidden = mode !== 'playing'
+  $('#hud').hidden = mode !== 'playing' || !!run.passage
   $('#overlay').hidden = mode === 'menu' || mode === 'playing'
   updateTouch()
   $('#padHint').hidden = !padId || mode !== 'menu'
@@ -163,7 +171,7 @@ function show(next: Mode) {
         : 'Pause'
     $('#resume').textContent = won ? 'Rejouer' : lost ? 'Réessayer' : 'Reprendre'
     $('#panel p').textContent = won
-      ? `${run.score} / ${total} biscuits · ${Math.floor(run.elapsed / 60)} min ${String(Math.floor(run.elapsed % 60)).padStart(2, '0')} s\n${run.falls} chute${run.falls === 1 ? '' : 's'}${run.perfect ? '\nFin secrète · La couronne d’or' : `\n${total} biscuits pour la fin secrète`}`
+      ? `${run.score} / ${total} biscuits · ${Math.floor(run.elapsed / 60)} min ${String(Math.floor(run.elapsed % 60)).padStart(2, '0')} s\n${run.falls} chute${run.falls === 1 ? '' : 's'}${run.perfect ? '\nFin secrète · L’hermine des ducs' : `\n${total} biscuits pour la fin secrète`}`
       : run.stage.name
   }
 }
@@ -192,12 +200,26 @@ function event(name: GameEvent, x = 0, y = 0) {
     effects = []
     return
   }
+  if (name === 'rewind') return
+  if (name === 'chime' || name === 'projector') {
+    resetInput()
+    $('#hud').hidden = !!run.passage
+    updateTouch()
+    return
+  }
   if (name === 'horn' || name === 'goal') {
     resetInput()
     $('#touch').hidden = true
     if (name === 'horn') return
   }
+  if (name === 'duel') {
+    introducing = true
+    $('#stage-title span').textContent = 'Duel final'
+    $('#stage-title strong').textContent = 'Le comte de la Fosse'
+  }
   if (name === 'honk') return
+  if (name === 'blast' && run.count?.beaten) updateTouch()
+  if (name === 'breakArmor') return burst(x, y, 36, 'fire')
   if (name === 'biscuit') updateCount()
   if (name === 'fall') updateLives()
   if (name === 'win') {
@@ -244,17 +266,20 @@ const stageTitle = $('#stage-title')
 let introducing = false
 function updateStageTitle() {
   // Use the stage clock: pausing freezes the intro and respawning never replays it.
-  if (run.clock >= 2 || run.finished || run.wait > 0) {
+  const remaining = run.count ? 1.55 - run.count.time : 2 - run.clock
+  if (remaining <= 0 || run.finished || run.wait > 0) {
     introducing = false
     stageTitle.hidden = true
     return
   }
   stageTitle.hidden = false
-  stageTitle.style.opacity = String(Math.min(1, (2 - run.clock) / 0.3))
+  stageTitle.style.opacity = String(Math.min(1, remaining / 0.3))
 }
 function scene() {
   entered = false
-  introducing = true
+  $('#hud').hidden = !!run.passage
+  introducing = !run.passage
+  stageTitle.hidden = true
   const number = String(run.index + 1).padStart(2, '0')
   $('#stage-title span').textContent = `Tableau ${number}/${stages.length}`
   $('#place').textContent = `${number} ${shortNames[run.stage.place] ?? run.stage.name}`
@@ -269,6 +294,10 @@ function start(initialStage = 0) {
   if (!portrait.matches) unlock()
   arrival = 0
   run = new Run(event, initialStage, Math.floor(Math.random() * 12))
+  // Only a debug start skips stages. Normal transitions keep the actual score.
+  if (import.meta.env.DEV && initialStage > 0) {
+    run.score = stages.slice(0, initialStage).reduce((sum, stage) => sum + stage.biscuits.length, 0)
+  }
   show('playing')
   scene()
   return run
@@ -293,7 +322,7 @@ $('#resume').onclick = () => {
 $('#pause').onclick = pause
 const musicButton = $('#music')
 function refreshMusicButton() {
-  const listen = mode === 'menu' && musicOn && !muted && awaitingGesture()
+  const listen = musicOn && !muted && awaitingGesture()
   const label = listen ? 'Écouter le thème' : musicOn ? 'Couper la musique' : 'Activer la musique'
   if (musicButton.getAttribute('aria-label') === label) return
   musicButton.toggleAttribute('data-listen', listen)
@@ -373,10 +402,10 @@ window.onkeydown = (e) => {
 window.onkeyup = (e) => keys.delete(e.code)
 // Touch browsers may grant audio permission only on click, not pointerdown.
 window.addEventListener('click', () => {
-  if (mode === 'menu' && awaitingGesture()) unlock()
+  if (awaitingGesture()) unlock()
 })
 window.addEventListener('pointerdown', (e) => {
-  if (mode === 'playing') unlock()
+  if (mode === 'playing' && !e.composedPath().includes(musicButton)) unlock()
   setInput(false)
   if (e.pointerType === 'touch' && !touch) {
     touch = true
@@ -472,11 +501,26 @@ let last = 0,
 const creditCards = document.querySelectorAll<HTMLElement>('#credits div')
 function endSequence(delta: number) {
   arrival += delta
-  const endOfRescue = run.perfect ? 7 : 4.7
+  const endOfRescue = run.perfect ? 10.4 : 4.7
+  if (run.perfect) {
+    for (const [cue, sound] of [
+      [3.5, 'flag'],
+      [5.1, 'launch'],
+      [5.25, 'crystal'],
+      [5.82, 'stomp'],
+      [8.5, 'win'],
+    ] as const) {
+      if (!muted && arrival - delta < cue && arrival >= cue) effect(sound)
+    }
+  }
   if (arrival > 1 && arrival < endOfRescue && Math.random() < delta * (run.perfect ? 6 : 3)) {
     burst(run.x + Math.random() * 360 - 160, -124 - Math.random() * 100, 32)
   }
   if (arrival < 1.6) return
+  if (run.perfect && arrival > 3.5 && arrival < endOfRescue) {
+    $('#credits').hidden = true
+    return
+  }
   const card = arrival < endOfRescue ? 0 : 1 + Math.floor((arrival - endOfRescue) / 2.25)
   if (card >= creditCards.length) {
     show('won')
@@ -505,8 +549,13 @@ function frame(ms: number) {
   const onTitle = mode === 'menu'
   refreshMusicButton()
   soundtrack(
-    onTitle ? 'menu' : run.finished ? 'credits' : run.stage.place,
-    (onTitle || (mode === 'playing' && !run.wait)) && !picker?.open && !muted && musicOn && !document.hidden,
+    onTitle ? 'menu' : run.finished ? 'credits' : run.count ? 'duel' : run.stage.place,
+    (onTitle || (mode === 'playing' && !run.wait && (run.finished || !run.count?.beaten))) &&
+      !picker?.open &&
+      !muted &&
+      musicOn &&
+      !document.hidden,
+    onTitle ? 0 : (run.count?.hits ?? 0),
   )
   if (picker?.open) {
     if (mode === 'menu') menu(time)
@@ -574,7 +623,7 @@ if (
   (import.meta.env.MODE === 'debug' || new URLSearchParams(location.search).has('debug'))
 ) {
   const { stagePicker } = await import('./debug.ts')
-  picker = stagePicker(start, resetInput)
+  picker = stagePicker(start, resetInput, updateCount)
 }
 fitTouchViewport()
 fitScreen()

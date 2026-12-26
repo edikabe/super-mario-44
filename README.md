@@ -1,5 +1,7 @@
 # 🐘 Super Mario 44 - Voyage en Loire-Atlantique
 
+**[Jouer sur GitHub Pages](https://edikabe.github.io/super-mario-44/)** · [Nouveautés de la version 0.2.0](CHANGELOG.md)
+
 Un jeu de plateformes en pixel art par **Edikabe**. De La Baule à Nantes, traverse dix tableaux et libère la princesse Pêche de Bretagne au château des ducs de Bretagne. Ramasse les **132 biscuits** (3 × 44) en une traversée pour débloquer la fin secrète. Le compteur sous le nom du tableau indique ta récolte locale : 14 biscuits à La Baule et à Guérande, 13 dans chacun des huit autres tableaux. Le chrono affiche le temps de jeu cumulé, hors pauses, sans limite de temps.
 
 ## Jouer
@@ -29,8 +31,8 @@ Les crabes, engrenages et rouleaux portent des pointes, et les guêpes mécaniqu
 | Les Machines de l’île | Évite les engrenages et les guêpes mécaniques, créatures imaginées pour le jeu. Les trois ressorts mènent au Grand Éléphant. Attention à la douche ! |
 | La Beaujoire | Le kop s’anime et les huit défenseurs varient leurs courses, feintes et duels aériens. Saute ou tire pendant le tacle. Après le drapeau, le ballon de feu permet d’enchaîner les frappes pendant 2,75 secondes, à raison d’un défenseur par tir. Le gardien sort pour fermer l’angle. Tu peux tenter une reprise de volée. S’il fait un arrêt, il renvoie le ballon derrière toi : reviens le chercher pour tenter ta chance à nouveau. Un but, sur un tir ou en conduisant le ballon, déclenche la fête puis le départ pour Commerce. |
 | Commerce | Entre les deux trams de la ligne 1, la piste cyclable se parcourt en Biclown. Le pouet-pouet ne fait fuir que les pigeons tout proches. |
-| Biscuiterie LU | Adapte tes élans aux tapis roulants pour éviter les rouleaux et les biscuits au chocolat bondissants. |
-| Château d’Anne de Bretagne | Passe les gardes et les chauves-souris pour ouvrir la herse et libérer la princesse. |
+| Biscuiterie LU | Une horloge fictive remonte le temps jusqu’en [1909, à la biscuiterie Lefèvre-Utile](docs/biscuiterie.md). La seconde tour réapparaît, l’atelier passe en sépia et le piano 8 bits joue « Les petites mains ». Le chrono est suspendu pendant les deux séquences de voyage temporel. |
+| Château des ducs de Bretagne | Passe les gardes et les chauves-souris. Après le second drapeau, affronte Bowser déguisé en comte de la Fosse. Son thème original, « Le bal des douves », accélère à chaque phase du duel. Le château porte un [écu à moucheture d’hermine](docs/hermine.md). |
 
 </details>
 
@@ -50,7 +52,7 @@ Connecte une manette à ton ordinateur en USB ou Bluetooth, ouvre le jeu sur `lo
 
 ## Développer
 
-Références des décors : [les Anneaux du quai des Antilles](docs/anneaux.md) et [la tour LU](docs/tour-lu.md).
+Références des décors : [les Anneaux du quai des Antilles](docs/anneaux.md), [la tour LU](docs/tour-lu.md), [la biscuiterie en 1909](docs/biscuiterie.md) et [les abords du château des ducs de Bretagne](docs/abords-chateau.md).
 
 Node.js 24+ et npm. Depuis la racine du dépôt :
 
@@ -65,11 +67,11 @@ npm run preview   # tester le build localement
 
 ### Tester un tableau directement
 
-Avec `npm run dev:debug`, ajoute `?menu` pour accéder directement à l’accueil ou choisis un tableau au clavier, à la manette ou à l’écran. Sur un serveur `npm run dev` déjà lancé, ajoute `?debug` à l’URL pour ouvrir le sélecteur ou `?debug=7` pour démarrer à la Beaujoire ou `?debug=8` pour Commerce. Les touches **1 à 9**, puis **0** pour le château, lancent ou relancent un tableau avec les compteurs à zéro. **F2** rouvre la liste. Pour tester le cristal face aux deux crabes, ouvre `?debug=1&fin=sel`. Pour tester le ballon de feu, ouvre `?debug=7&fin=feu`. Pour affronter le gardien devant le kop, ouvre `?debug=7&fin=but`. Pour arriver directement devant la borne Biclown, ouvre `?debug=8&fin=biclown`, ou `?debug=8&fin=pouet` pour essayer le klaxon près des pigeons. Pour admirer le Queen Mary 2 à quai, ouvre `?debug=3&fin=port` puis avance vers la droite pour le coup de sirène. Pour voir le dénouement sans refaire le trajet, utilise `?debug=10&fin=simple` ou `?debug=10&fin=132`. Ces raccourcis et les URL de debug sont désactivés dans le build public.
+Avec `npm run dev:debug`, ajoute `?menu` pour accéder directement à l’accueil ou choisis un tableau au clavier, à la manette ou à l’écran. Sur un serveur `npm run dev` déjà lancé, ajoute `?debug` à l’URL pour ouvrir le sélecteur ou `?debug=7` pour démarrer à la Beaujoire ou `?debug=8` pour Commerce. Les touches **1 à 9**, puis **0** pour le château, lancent ou relancent un tableau. **F2** rouvre la liste. En debug, choisir un tableau par le sélecteur, un raccourci ou une URL crédite tous les biscuits des tableaux précédents. Le compteur local démarre à zéro : au château, tu commences avec **119/132** au total et **00/13** sur place. Pour tester les crabes sur leurs plateformes respectives, ouvre `?debug=1&fin=sel` à La Baule, `?debug=2&fin=sel` à Guérande ou `?debug=5&fin=sel` sur le Navibus. Pour tester le ballon de feu, ouvre `?debug=7&fin=feu`. Pour affronter le gardien devant le kop, ouvre `?debug=7&fin=but`. Pour arriver directement devant la borne Biclown, ouvre `?debug=8&fin=biclown`, ou `?debug=8&fin=pouet` pour essayer le klaxon près des pigeons. Pour admirer le Queen Mary 2 à quai, ouvre `?debug=3&fin=port` puis avance vers la droite pour le coup de sirène. Pour voir le voyage en 1909, ouvre `?debug=9`. Pour rejoindre directement l’atelier ou la sortie, ajoute `&fin=atelier` ou `&fin=horloge`. Pour affronter le comte directement, ouvre `?debug=10&fin=boss`. Pour voir le dénouement sans refaire le trajet, utilise `?debug=10&fin=simple` ou `?debug=10&fin=132`. Ces raccourcis et les URL de debug sont désactivés dans le build public.
 
 ### Ressources
 
-Les poses de Mario et de la princesse sont adaptées de la vidéo de référence fournie pour le prototype. La vidéo elle-même n’est pas distribuée.
+Les poses de Mario et de la princesse sont adaptées de la vidéo de référence fournie pour le prototype. Le comte de la Fosse est adapté du dessin de Bowser fourni comme référence. Ni la vidéo ni le dessin source ne sont distribués avec le jeu.
 
 La simulation à pas fixe (120 Hz) et le parcours sont dans `src/game.ts`. Le rendu Canvas 2D et les effets Web Audio sont générés par le jeu, sans charger de vidéo ni de piste audio. Les polices Jersey 10 et Press Start 2P sont fournies localement par Fontsource ([SIL OFL 1.1](public/fonts.txt)).
 

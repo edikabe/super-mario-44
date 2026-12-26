@@ -1,8 +1,9 @@
 import './debug.css'
-import { stages, total, type Run } from './game.ts'
+import { Count, courtyard } from './count.ts'
+import { stages, total, passageDuration, type Run } from './game.ts'
 
 /** Development only: direct links and a small level picker. */
-export function stagePicker(launch: (index: number) => Run, resetInput: () => void) {
+export function stagePicker(launch: (index: number) => Run, resetInput: () => void, updateCount: () => void) {
   const url = new URL(location.href)
   const dialog = document.createElement('dialog')
   dialog.id = 'stage-picker'
@@ -44,10 +45,20 @@ export function stagePicker(launch: (index: number) => Run, resetInput: () => vo
       run.x = run.goalX - 135
       for (const defender of run.enemies) defender.dead = true
     }
-    if (run.stage.place === 'baule' && ending === 'sel') {
-      run.clock = 5
-      run.x = 766
-      run.support = run.platforms.find((p) => p.x <= run.x && run.x < p.x + p.w)
+    if (ending === 'sel') {
+      const approaches: Partial<Record<typeof run.stage.place, number>> = {
+        baule: 766,
+        guerande: 970,
+        navibus: 1526,
+      }
+      const x = approaches[run.stage.place]
+      if (x) {
+        run.clock = 5
+        run.x = x
+        run.checkpoint = x >= run.stage.restart
+        run.support = run.platforms.find((p) => p.x <= x && x < p.x + p.w)
+        run.y = run.support?.y ?? 0
+      }
     }
     if (run.stage.biclown && (ending === 'biclown' || ending === 'pouet')) {
       run.checkpoint = true
@@ -59,6 +70,16 @@ export function stagePicker(launch: (index: number) => Run, resetInput: () => vo
         run.bikeDock = undefined
       }
     }
+    if (run.passage?.kind === 'rewind' && (ending === 'atelier' || ending === 'horloge')) {
+      // Let the usual projector cue restore controls and the HUD on the next tick.
+      run.passage.age = passageDuration.rewind
+      if (ending === 'horloge') {
+        run.checkpoint = true
+        run.x = run.stage.end - 28
+        run.support = run.platforms.at(-1)
+        for (const e of run.enemies) e.dead = true
+      }
+    }
     if (run.stage.place === 'nazaire' && ending === 'port') {
       run.checkpoint = true
       run.clock = 4
@@ -67,12 +88,20 @@ export function stagePicker(launch: (index: number) => Run, resetInput: () => vo
     }
     if (
       run.stage.place === 'castle' &&
-      (ending === '44' || ending === String(total) || ending === 'simple')
+      (ending === 'boss' || ending === '44' || ending === String(total) || ending === 'simple')
     ) {
       run.score = ending === 'simple' ? total - 1 : total
       for (const b of run.items) b.taken = true
       run.checkpoint = true
-      run.x = run.stage.end
+      run.clock = 5
+      if (ending === 'boss') run.x = courtyard.left
+      else {
+        run.count = new Count()
+        run.count.pose = 'gone'
+        run.x = run.stage.end
+      }
+      run.support = run.platforms.at(-1)
+      updateCount()
     }
   }
   function toggle() {

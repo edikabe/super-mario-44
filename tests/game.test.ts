@@ -1,16 +1,47 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { armored, channelY, dt, Run, stages, total, rotor, type GameEvent } from '../src/game.ts'
+import {
+  armored,
+  channelY,
+  dt,
+  passageDuration,
+  Run,
+  stages,
+  total,
+  rotor,
+  type GameEvent,
+} from '../src/game.ts'
 
+import { courtyard } from '../src/count.ts'
+
+// Play the duel with the same two buttons as the player. Never write the boss state.
+function fight(game: Run, salt: boolean, lead = 65) {
+  const b = game.count!
+  const dx = b.x - game.x
+  if (b.waves.some((x) => (game.x - x) * b.direction > 0 && Math.abs(x - game.x) < lead)) game.jump()
+  if (b.pose === 'rush' && Math.abs(dx) < 112 && dx * b.direction < 0) game.jump()
+  let target = b.crystalX
+  if (b.pose === 'rush') target = b.direction < 0 ? courtyard.right - 79 : courtyard.left + 79
+  if (b.vulnerable && !salt) {
+    target = b.x
+    if (Math.abs(dx) < 86) game.jump()
+  }
+  let axis = Math.abs(target - game.x) < 6 ? 0 : Math.sign(target - game.x)
+  if (salt && game.saltPower && b.vulnerable) {
+    axis = Math.sign(dx)
+    if (game.face === axis) game.action()
+  }
+  game.tick(axis, true)
+}
 function traverse(useCrystals: boolean) {
   // Horizontal positions at which to press jump, not teleports.
   const jumps = [
-    [251, 467, 652, 848, 1251, 1422, 1585, 1820, 1990],
-    [222, 390, 550, 711, 1038, 1194, 1356, 1521, 1735, 1940, 2104, 2268],
+    [251, 467, 652, 848, 1251, 1425, 1658, 1880, 2050],
+    [222, 390, 550, 711, 1038, 1194, 1356, 1521, 1735, 1940, 2100, 2300, 2464, 2628],
     [218, 390, 575, 740, 1070, 1251, 1405, 1580, 1763, 1970, 2150, 2323, 2445],
     // Without the gull to bounce on, jump from the sand for the next biscuit.
     [225, 412, 571, 727, 886, 1225, 1386, 1530, 1713, 1910, 2113, 2300],
-    [218, 376, 688, 970, 1207, 1391, 1570, 1748, 1956, 2340],
+    [218, 376, 688, 970, 1207, 1391, 1618, 1805, 2015, 2224, 2608],
     [459, 629, 807, 1163, 1340, 1758, 1948],
     [239, 476, 727, 967, 1215, 1457, 1697, 1947, 2130],
     [242, 655, 956, 1360, 1638, 1910, 2180, 2440, 2844, 3218],
@@ -20,7 +51,12 @@ function traverse(useCrystals: boolean) {
   const events: GameEvent[] = []
   const game = new Run((e) => events.push(e))
   let armoredHits = 0
-  for (let i = 0; i < 185 / dt && !game.finished; i++) {
+  for (let i = 0; i < (185 + passageDuration.rewind + passageDuration.forward) / dt && !game.finished; i++) {
+    if (game.count) {
+      fight(game, useCrystals)
+      assert.equal(game.falls, 0, 'courtyard')
+      continue
+    }
     const route = jumps[game.index]
     if (game.x >= route[0]) {
       game.jump()
@@ -48,6 +84,8 @@ function traverse(useCrystals: boolean) {
   }
   assert.ok(game.finished)
   assert.ok(game.perfect)
+  assert.equal(game.count?.hits, 3)
+  assert.equal(events.slice(0, events.indexOf('duel')).filter((e) => e === 'crystal').length, 12)
   assert.equal(armoredHits, useCrystals ? 17 : 0)
   assert.equal(events.filter((e) => e === 'shower').length, 1)
   assert.equal(events.filter((e) => e === 'kite').length, 1)
@@ -61,12 +99,12 @@ function traverse(useCrystals: boolean) {
   assert.equal(events.filter((e) => e === 'win').length, 1)
   return events
 }
-test('all ten scenes and 132 biscuits are reachable without using any crystal', () => {
+test('all ten scenes and 132 biscuits are reachable without firing a crystal', () => {
   assert.ok(!traverse(false).includes('shatter'))
 })
 test('all seventeen armored enemies and 132 biscuits are reachable in the same run', () => {
   const events = traverse(true)
-  assert.equal(events.filter((e) => e === 'crystal').length, 12)
+  assert.equal(events.filter((e) => e === 'crystal').length, 15)
   assert.ok(events.filter((e) => e === 'shatter').length > 17)
 })
 
@@ -81,10 +119,72 @@ test('a collision with the first sand worm preserves biscuits and cannot duplica
   assert.equal(game.score, 2)
 })
 
+test('the 1909 reels freeze gameplay, preserve the score and only run once', () => {
+  const events: GameEvent[] = []
+  const game = new Run(
+    (e) => events.push(e),
+    stages.findIndex((s) => s.place === 'commerce'),
+  )
+  game.x = game.stage.end
+  game.tick(1, false)
+  assert.equal(game.stage.place, 'lu')
+  assert.equal(game.passage?.kind, 'rewind')
+  const before = game.elapsed
+  for (let i = 0; i < Math.floor(passageDuration.rewind / dt) - 1; i++) {
+    game.jump()
+    game.action()
+    game.tick(1, true)
+  }
+  assert.equal(game.elapsed, before)
+  assert.equal(game.clock, 0)
+  assert.equal(game.x, 76)
+  assert.equal(game.remaining, 13)
+  for (let i = 0; i < 5; i++) game.tick(0, false)
+  assert.equal(game.passage, undefined)
+  assert.equal(game.y, 0)
+  game.x = 150
+  game.tick(0, false)
+  game.fall()
+  for (let i = 0; i < 60; i++) game.tick(0, false)
+  assert.equal(game.passage, undefined)
+  assert.equal(game.score, 1)
+  game.x = game.stage.end
+  game.tick(1, true)
+  const exitTime = game.elapsed
+  for (let i = 0; i < Math.floor(passageDuration.forward / dt) - 2; i++) game.tick(-1, true)
+  assert.equal(game.stage.place, 'lu')
+  assert.equal(game.elapsed, exitTime)
+  for (let i = 0; i < 5; i++) game.tick(0, false)
+  assert.equal(game.stage.place, 'castle')
+  assert.equal(game.score, 1)
+  assert.deepEqual(
+    events.filter((e) => ['rewind', 'projector', 'chime'].includes(e)),
+    ['rewind', 'projector', 'chime'],
+  )
+})
+
+test('retry starts in the workshop rather than replaying the postcard', () => {
+  const game = new Run(
+    undefined,
+    stages.findIndex((s) => s.place === 'lu'),
+  )
+  for (let i = 0; i < 6 / dt; i++) game.tick(0, false)
+  for (let n = 0; n < 3; n++) {
+    game.fall()
+    for (let i = 0; i < 60; i++) game.tick(0, false)
+  }
+  assert.ok(game.gameOver)
+  game.retry()
+  assert.equal(game.passage, undefined)
+  game.tick(1, false)
+  assert.ok(game.x > 76)
+})
+
 test('every checkpoint restarts on a safe platform', () => {
   const game = new Run()
   for (const [index, stage] of stages.entries()) {
     game.enter(index)
+    for (let i = 0; game.passage && i < 6 / dt; i++) game.tick(0, false)
     game.x = stage.restart
     game.tick(0, false)
     assert.ok(game.checkpoint)
@@ -421,14 +521,80 @@ test('foam warns without damage, but the following wave can knock the player dow
   assert.equal(game.falls, 1)
 })
 
-test('the castle always opens, but only 132 biscuits earn the secret ending', () => {
+test('reaching the gate cannot bypass the count; a lost life restores the duel, not the whole stage', () => {
+  const game = new Run(undefined, stages.length - 1)
+  game.x = game.stage.end
+  game.score = total
+  game.items.forEach((b) => (b.taken = true))
+  for (let i = 0; i < 5 / dt && !game.falls; i++) game.tick(1, false)
+  assert.equal(game.falls, 1)
+  assert.ok(!game.finished)
+  for (let i = 0; i < 60; i++) game.tick(0, false)
+  assert.equal(game.x, courtyard.left)
+  assert.equal(game.score, total)
+  assert.equal(game.remaining, 0)
+  for (let i = 0; i < 7 / dt && !game.count?.hits; i++) fight(game, true)
+  assert.equal(game.count?.hits, 1)
+  assert.equal(game.shards.length, 0)
+  for (let i = 0; i < 6 / dt && game.falls === 1; i++) game.tick(0, false)
+  assert.equal(game.falls, 2)
+  for (let i = 0; i < 60; i++) game.tick(0, false)
+  assert.equal(game.count?.hits, 0)
+  assert.equal(game.crystals.length, 0)
+  assert.equal(game.saltPower, 0)
+  for (let i = 0; i < 7 / dt; i++) game.tick(0, false)
+  assert.ok(game.gameOver)
+  game.retry()
+  assert.equal(game.score, total - 13)
+  assert.equal(game.count, undefined)
+  assert.equal(game.remaining, 13)
+  assert.equal(game.lives, 3)
+})
+
+test('missed openings replenish the salt and a volley can never skip a phase', () => {
+  const events: GameEvent[] = []
+  const game = new Run((e) => events.push(e), stages.length - 1)
+  game.x = courtyard.left + 79
+  for (let i = 0; i < 36 / dt && !game.finished; i++) {
+    const b = game.count
+    if (b && events.filter((e) => e === 'open').length >= 2) fight(game, true)
+    else {
+      if (b?.waves.some((x) => x > game.x && x - game.x < 62)) game.jump()
+      if (game.saltPower && game.face === -1) game.action()
+      game.tick(-Number(!!game.saltPower), true)
+    }
+  }
+  assert.equal(game.falls, 0)
+  assert.ok(game.finished)
+  assert.equal(events.filter((e) => e === 'open').length, 4)
+  assert.equal(events.filter((e) => e === 'rush').length, 2)
+  assert.equal(events.filter((e) => e === 'cast').length, 4)
+  assert.equal(events.filter((e) => e === 'breakArmor').length, 2)
+  assert.equal(events.filter((e) => e === 'blast').length, 1)
+  assert.ok(events.filter((e) => e === 'launch').length > 6)
+})
+
+test('the three phases allow a range of jump timings, on foot or with salt', () => {
+  for (const salt of [false, true])
+    for (let lead = 48; lead <= 88; lead += 2) {
+      const game = new Run(undefined, stages.length - 1)
+      game.x = courtyard.left
+      game.tick(0, false)
+      for (let i = 0; i < 25 / dt && !game.finished && !game.falls; i++) fight(game, salt, lead)
+      assert.ok(game.finished, `salt=${salt}, lead=${lead}`)
+    }
+})
+
+test('both rescues require victory and only 132 biscuits earn the secret ending', () => {
   for (const score of [total - 1, total]) {
     const events: GameEvent[] = []
     const game = new Run((e) => events.push(e), stages.length - 1)
     assert.equal(game.stage.place, 'castle')
-    game.x = game.stage.end
+    game.x = courtyard.left
     game.score = score
-    for (let i = 0; i < 5 / dt; i++) game.tick(1, false)
+    game.tick(0, false)
+    for (let i = 0; i < 26 / dt && !game.finished; i++) fight(game, true)
+    assert.equal(game.count?.pose, 'gone')
     assert.ok(game.finished)
     assert.equal(game.perfect, score === total)
     assert.equal(events.filter((e) => e === 'win').length, 1)
@@ -656,6 +822,7 @@ test('spikes cost a life even when descending with an active crystal', () => {
       undefined,
       stages.findIndex((s) => s.enemies.some(([k]) => k === kind)),
     )
+    for (let i = 0; game.passage && i < 6 / dt; i++) game.tick(0, false)
     const e = game.enemies.find((e) => e.kind === kind)!
     const pickup = game.crystals[0]
     game.x = pickup.x
@@ -719,7 +886,35 @@ test('an unguided shard can hit an enemy that enters its path after the launch',
   assert.equal(game.shards.length, 0)
 })
 
-test('a single crystal powers both shots and expires after exactly three seconds of play', () => {
+test('a stationary volley cannot clear both crabs at La Baule, Guérande or the Navibus', () => {
+  for (const place of ['baule', 'guerande', 'navibus']) {
+    const game = new Run(
+      undefined,
+      stages.findIndex((s) => s.place === place),
+    )
+    const [first, second] = game.enemies.filter((e) => e.kind === 'crab')
+    const bank = game.platforms.find((p) => p.x <= first.start && first.start < p.x + p.w)!
+    assert.ok(second.start - second.range > bank.x + bank.w, place)
+    assert.ok(second.start - second.range - (first.start + first.range) > 310, place)
+    const pickup = game.crystals[0]
+    game.x = pickup.x
+    game.y = pickup.y + 15
+    game.tick(0, false)
+    assert.ok(game.saltPower)
+    for (let i = 0; i < 30; i++) {
+      game.action()
+      game.tick(0, false)
+    }
+    assert.ok(game.shards.length > 0)
+    assert.ok(
+      game.shards.every((shot) => shot.target !== second),
+      place,
+    )
+    assert.ok(!second.dead, place)
+  }
+})
+
+test('a single crystal still allows repeated shots and expires after exactly three seconds of play', () => {
   const game = new Run()
   game.x = 812
   game.tick(0, false)
@@ -730,8 +925,9 @@ test('a single crystal powers both shots and expires after exactly three seconds
   assert.equal(game.shards.length, 1)
   for (let i = 0; i < 30; i++) game.tick(0, false)
   game.action()
+  assert.equal(game.shards.length, 1)
   for (let i = 30; i < 3 / dt - 1; i++) game.tick(0, false)
-  assert.equal(game.enemies.filter((e) => e.kind === 'crab' && e.dead).length, 2)
+  assert.equal(game.enemies.filter((e) => e.kind === 'crab' && e.dead).length, 1)
   assert.ok(game.saltPower > 0)
   game.tick(0, false)
   assert.equal(game.saltPower, 0)
@@ -740,12 +936,15 @@ test('a single crystal powers both shots and expires after exactly three seconds
 })
 
 test('successive launches lock different targets and the last shot can land after expiry', () => {
-  const game = new Run(
-    undefined,
-    stages.findIndex((s) => s.place === 'navibus'),
-  )
-  game.x = 1580
-  game.y = -37
+  // Synthetic pair: the real patrols no longer share a firing window.
+  const game = new Run()
+  game.x = 812
+  game.enemies = game.enemies.filter((e) => e.kind === 'crab')
+  game.enemies.forEach((e, i) => {
+    e.start = e.x = 978 + 65 * i
+    e.y = e.homeY = 0
+    e.range = 0
+  })
   game.tick(0, false)
   for (let i = 0; i < 3 / dt - 26; i++) game.tick(0, false)
   game.action()

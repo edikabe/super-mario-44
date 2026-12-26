@@ -1,0 +1,7 @@
+# Abords du château — Nantes
+
+**Au pied des remparts**, ménager une promenade dans le jardin des douves. Le chemin de ronde passe plus haut, sur l’enceinte de granit et de schiste ([Nantes Patrimonia](https://patrimonia.nantes.fr/fiches-encyclopediques/chateau-des-ducs-de-bretagne/)).
+
+**Au nord, côté cours Saint-Pierre**, faire dépasser la [cathédrale Saint-Pierre-et-Saint-Paul](https://patrimonia.nantes.fr/fiches-encyclopediques/cathedrale-saint-pierre-et-saint-paul-de-nantes/) des toits. De face, deux tours claires **sans flèches**, à petits pinacles d’angle, encadrent un pignon et une grande baie ogivale ([photo de façade](https://nantesmetropole.cache.ephoto.fr/link/3c9igq/xmf1cp25jv8ys00.jpg)). Juste au nord de la cathédrale, la [porte Saint-Pierre](https://patrimonia.nantes.fr/fiches-encyclopediques/le-dessous-des-sols-fouille-archeologique-de-la-porte-saint-pierre/) est un passage sous le logis Guéguen, pas une entrée du château. Des deux tours d’artillerie, seuls subsistent les niveaux bas de la tour sud.
+
+**À l’ouest, dans le [Bouffay](https://patrimonia.nantes.fr/fiches-encyclopediques/bouffay/)**, serrer les façades le long d’une ruelle. Pour le [7 rue de la Juiverie](https://patrimonia.nantes.fr/fiches-encyclopediques/rue-de-la-juiverie/), dessiner un soubassement de pierre, trois étages dont deux en surplomb et un pignon étroit. Sous les fenêtres, les poutres ocre se croisent en X ([photo d’Ellie Gaudin](https://nantesmetropole.cache.ephoto.fr/link/3c9igq/ghd1cp25a6mdb34.jpg)).

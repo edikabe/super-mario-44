@@ -2,6 +2,14 @@ import { Music, type Track } from './music.ts'
 import type { GameEvent } from './game.ts'
 // Short synthesized sound effects, unlocked by the first user gesture.
 const sounds = {
+  rewind: [890, 84, 1.4],
+  projector: [119, 88, 0.11],
+  chime: [310, 1870, 0.84],
+  duel: [215, 46, 0.65],
+  cast: [680, 89, 0.28],
+  rush: [96, 650, 0.35],
+  open: [1240, 1880, 0.18],
+  breakArmor: [310, 38, 0.42],
   jump: [355, 680, 0.1],
   crystal: [770, 2190, 0.24],
   launch: [1310, 335, 0.12],
@@ -25,8 +33,8 @@ const sounds = {
 }
 let audio: AudioContext | undefined
 const music = new Music()
-export function soundtrack(track: Track, playing: boolean) {
-  if (audio) music.update(audio, track, playing)
+export function soundtrack(track: Track, playing: boolean, phase = 0) {
+  if (audio) music.update(audio, track, playing, phase)
 }
 export function awaitingGesture() {
   return audio?.state === 'suspended'

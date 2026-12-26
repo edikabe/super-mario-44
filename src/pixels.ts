@@ -11,8 +11,26 @@ export function picture(url: string) {
     if (image.naturalWidth) ctx.drawImage(image, round(x - w / 2), round(y - h / 2), w, h)
   }
 }
+// Apply an alternate ink palette to selected drawings only, including offscreen sprites.
+let palette: ((color: string) => string) | undefined
+export function withPalette(map: (color: string) => string, draw: () => void) {
+  const previous = palette
+  palette = map
+  try {
+    draw()
+  } finally {
+    palette = previous
+  }
+}
+export function opacity(alpha: number, draw: () => void) {
+  if (alpha <= 0) return
+  ctx.save()
+  ctx.globalAlpha *= Math.min(1, alpha)
+  draw()
+  ctx.restore()
+}
 export function rect(x: number, y: number, w: number, h: number, c: string | CanvasGradient) {
-  ctx.fillStyle = c
+  ctx.fillStyle = palette && typeof c === 'string' ? palette(c) : c
   ctx.fillRect(round(x), round(y), round(w), round(h))
 }
 export function at(x: number, y: number, fn: () => void, scale = 1, sy = scale, angle = 0) {

@@ -117,7 +117,7 @@ export function castle(x: number, y: number) {
   })
 }
 // The surviving east tower. See docs/tour-lu.md for the architectural reference.
-function lu(x: number, y: number) {
+export function lu(x: number, y: number) {
   const stone = '#ffebb9',
     shade = '#c28a73',
     gold = '#f5b451',
@@ -324,86 +324,6 @@ function street(w: number, h: number, y: number) {
     r(0, -97, w, 1, ink)
   })
 }
-function factory(w: number, h: number, y: number) {
-  const bay = 180,
-    towerBay = bay
-  // Cache only the strip visible through the glass. The skyline is continuous
-  // across the panes, so the single tower moves behind the mullions.
-  const city = layer(w, 99, () =>
-    at(0, 218, () => {
-      const rand = rng(198)
-      r(0, -218, w, 99, gradient(-218, 135, '#5d67cc', '#ff9678', '#ffcb86'))
-      for (let i = 0; i < w; ) {
-        const width = 24 + rand(32),
-          roof = -122 - rand(21)
-        const color = rand(2) ? '#935574' : '#ad6272'
-        r(i, roof, width, -83 - roof, color)
-        poly('#704d71', i - 1, roof, i + 6, roof - 7, i + width - 6, roof - 7, i + width + 1, roof)
-        if (rand(3) === 0) r(i + 6, roof - 12, 4, 10, '#704d71')
-        for (let j = i + 5; j < i + width - 4; j += 8) r(j, roof + 4, 3, 6, rand(3) ? '#69466b' : '#ffc675')
-        i += width
-      }
-      lu(towerBay + 86, -65)
-    }),
-  )
-  const walls = layer(w, h, () => {
-    const bricks = gradient(0, y, '#3a2951', '#a74750', '#e26b45')
-    r(0, 0, w, y - 214, bricks)
-    r(0, y - 119, w, h - y + 119, bricks)
-    at(0, y, () => {
-      for (let a = -y; a <= 0; a += 12) {
-        if (a + 10 > -214 && a < -119) continue
-        for (let i = 0; i < w; i += 32) r(i + ((a + y) % 24 ? 0 : 16), a, 30, 10, '#ffb97015')
-      }
-      r(0, -83, w, 13, '#843b4d')
-      for (let i = 0; i < w; i += bay) {
-        const tower = i === towerBay
-        r(i, -218, bay, 4, '#46274a')
-        r(i, -119, 166, 36, '#714662')
-        r(i, -117, 166, 15, '#a2636a')
-        for (let j = 0; j <= 5; j++) {
-          if (tower && (j === 2 || j === 3)) continue
-          r(i + 1 + j * 32, -216, 4, 132, '#473754')
-        }
-        if (!tower) r(i, -160, 163, 5, '#473754')
-        r(i + 165, -y, 15, y, '#843b4d')
-        r(i + 168, -y, 4, y, '#db7451')
-        r(i + 38, -y, 2, y - 146, ink)
-        poly(ink, i + 23, -137, i + 33, -149, i + 45, -149, i + 56, -137)
-        r(i + 26, -137, 27, 3, '#fff39c')
-        dot(i + 39, -136, 18, '#ffda812c')
-        if (i % (4 * bay) === 0) {
-          r(i + 92, -132, 50, 45, '#fff5c3')
-          r(i + 94, -130, 46, 41, '#cd3942')
-          text('LU', i + 117, -107, 40, white)
-        }
-      }
-    })
-  })
-  const ovens = layer(w, h - y + 73, () =>
-    at(0, 73, () => {
-      r(0, -70, w, 12, '#593444')
-      r(0, -68, w, 8, '#ce7443')
-      r(0, -67, w, 2, '#ffab54')
-      for (let i = 0; i < w; i += 70) {
-        r(i, -73, 7, 19, '#3a2b47')
-        r(i + 1, -72, 4, 17, '#ffbd77')
-      }
-      r(0, -52, w, 160, '#623344')
-      for (let i = 0; i < w; i += 124) {
-        r(i, -51, 116, 54, '#803547')
-        r(i + 4, -47, 108, 52, '#36243a')
-        r(i + 10, -37, 96, 54, gradient(-37, 50, '#c74222', '#fc932c', '#ffe157'))
-        for (let j = i + 12; j < i + 103; j += 12) r(j, -37, 4, 37, '#672432')
-      }
-    }),
-  )
-  return (cam: number) => {
-    city(-cam * 0.29, y - 218)
-    walls(-cam * 0.38, 0)
-    ovens(-cam * 0.47, y - 73)
-  }
-}
 // Quai des Antilles seen from the river. Receding spacing and proportions
 // follow the views referenced in docs/anneaux.md. Coordinates relative to the quay.
 const waterY = (x: number) => -Math.min(20, Math.round(x / 56))
@@ -518,14 +438,8 @@ function loire(w: number, h: number, y: number, night: boolean) {
     antilles(w)
   })
 }
-export function backdrop(
-  place: 'commerce' | 'lu' | 'navibus' | 'machines',
-  w: number,
-  h: number,
-  base: number,
-) {
+export function backdrop(place: 'commerce' | 'navibus' | 'machines', w: number, h: number, base: number) {
   const width = w + (place === 'commerce' ? 1340 : 1024)
-  if (place === 'lu') return factory(width, h, base)
   const make = { commerce: street, navibus: loire, machines: loire }[place]
   const river = place !== 'commerce'
   const scene = layer(width, h, () => make(width, h, base + (river ? -34 : 36), place === 'machines'))

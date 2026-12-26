@@ -1,3 +1,7 @@
+import { factory } from './factory.ts'
+import { prologue, grain, silver, portal, returnToColour } from './film.ts'
+import { courtyard } from './count.ts'
+import { drawCount } from './count-art.ts'
 import { bikeHint, cycleLane, cyclist, stations } from './biclown.ts'
 import { drawEnemy } from './enemies.ts'
 import { channelY, type Place, type Platform, type Run } from './game.ts'
@@ -9,7 +13,21 @@ export interface Particle {
   life: number
   color: string
 }
-import { rect as r, oval, poly, dot, line, at, layer, white, ink, text, round, roundedTop } from './pixels.ts'
+import {
+  rect as r,
+  oval,
+  poly,
+  dot,
+  line,
+  at,
+  layer,
+  white,
+  ink,
+  text,
+  round,
+  roundedTop,
+  withPalette,
+} from './pixels.ts'
 import { player, biscuit, ground, flowers, sign, fence, sparkle } from './art.ts'
 import { backdrop } from './scenery.ts'
 import { elephant } from './elephant.ts'
@@ -21,7 +39,8 @@ import { bay, sand, kite } from './beach.ts'
 import { estuary, dock } from './nazaire.ts'
 import { brevin, cargo, surf } from './coast.ts'
 
-import { finale, nightSky } from './finale.ts'
+import { finale, curtainCall } from './finale.ts'
+import { moat } from './douves.ts'
 function saltCrystal(x: number, y: number, t: number) {
   at(x, y + Math.sin(4 * t) * 3, () => {
     dot(0, 0, 16, '#69ffff48')
@@ -216,50 +235,80 @@ function flag(active: boolean) {
   poly(ink, 2, -47, 27, -39, 2, -29)
   poly(active ? '#5fed72' : '#fff8dd', 2, -45, 22, -39, 2, -32)
 }
+// Ease into a locked two-sided view before the flag. Keep the hero on-screen
+// as the gate comes into focus, even if the last shot was from the far left.
+function castleCamera(run: Run, w: number, follow: number, gate: number) {
+  const b = run.count
+  const center = (courtyard.left + courtyard.right - w) / 2
+  if (!b) {
+    const approach = Math.max(0, 1 - (courtyard.left - run.x) / 180)
+    return round(follow + (center - follow) * approach * approach)
+  }
+  if (b.beaten) {
+    const pan = b.pose === 'gone' ? 1 : Math.max(0, b.age - 0.65)
+    return round(Math.max(center, Math.min(run.x - 32, center + (gate - center) * pan)))
+  }
+  const shake = (b.pose === 'cast' && b.age < 0.15) || (b.vulnerable && b.hits > 0 && b.age < 0.2)
+  return round(center + (shake ? 3 * Math.sin(b.time * 90) : 0))
+}
 export function world(run: Run, w: number, h: number, base: number) {
   const i = run.stage.place
-  const panorama = i === 'machines' || i === 'baule' || i === 'castle'
+  const historic = i === 'lu'
+  const intro = historic && run.passage?.kind === 'rewind' ? prologue(w, h, base) : undefined
+  const panorama = historic || i === 'machines' || i === 'baule' || i === 'castle'
   const width = run.stage.end + (i === 'nazaire' ? Math.ceil(w * 0.68) : panorama ? 290 : 93)
-  const back =
-    i === 'baule'
+  const maxCam =
+    i === 'castle' ? run.stage.end - w / 2 + 26 : historic ? run.stage.end - w / 2 + 40 : width - w
+  const back = historic
+    ? factory(w, h, base, maxCam)
+    : i === 'baule'
       ? bay(w, h, base)
       : i === 'guerande'
         ? marsh(w, h, base)
         : i === 'nazaire'
-          ? estuary(w, h, base, width - w)
+          ? estuary(w, h, base, maxCam)
           : i === 'brevin'
             ? brevin(w, h, base)
             : i === 'castle'
-              ? nightSky(w, h, base)
+              ? moat(w, h, base, maxCam)
               : i === 'beaujoire'
-                ? stadium(run, w, h, base, width - w)
+                ? stadium(run, w, h, base, maxCam)
                 : backdrop(i, w, h, base)
-  const floor = layer(width, h - base + 224, () => {
-    for (const p of run.platforms)
-      at(p.x, p.y + 224, () => {
-        if (p.type === 'dock') {
-          const length = width - p.x
-          roundedTop(length, 'stone', () => dock(length, h - base, run.stage.end - p.x))
-        } else if (p.type === 'quay' || p.type === 'tile' || p.type === 'pontoon' || p.type === 'cycle') {
-          const material = i === 'baule' ? 'sand' : p.type === 'quay' ? 'turf' : 'stone'
-          roundedTop(p.w, material, () => platform(p, h - base - p.y, i))
-        } else if (p.type === 'pitch') platform(p, h - base - p.y, i)
-      })
-    if (!panorama && !run.onPitch && i !== 'nazaire') sign(run.stage.end - 16, 224)
-  })
+  function periodInks(draw: () => void) {
+    if (historic) withPalette(silver, draw)
+    else draw()
+  }
+  const floor = layer(width, h - base + 224, () =>
+    periodInks(() => {
+      for (const p of run.platforms)
+        at(p.x, p.y + 224, () => {
+          if (p.type === 'dock') {
+            const length = width - p.x
+            roundedTop(length, 'stone', () => dock(length, h - base, run.stage.end - p.x))
+          } else if (p.type === 'quay' || p.type === 'tile' || p.type === 'pontoon' || p.type === 'cycle') {
+            const material = i === 'baule' ? 'sand' : p.type === 'quay' ? 'turf' : 'stone'
+            roundedTop(p.w, material, () => platform(p, h - base - p.y, i))
+          } else if (p.type === 'pitch') platform(p, h - base - p.y, i)
+        })
+      if (!panorama && !run.onPitch && i !== 'nazaire') sign(run.stage.end - 16, 224)
+    }),
+  )
   return (t: number, effects: Particle[], arrival = 0, actionKey = 'X') => {
+    if (intro && run.passage?.kind === 'rewind') return intro(run.passage.age)
+    const forward = run.passage?.kind === 'forward' ? run.passage.age : 0
     const focus = run.goalTime !== null ? width - w : run.x - w * 0.32
     const loose = run.shot?.clearance
-    const cam = round(
+    const follow = round(
       Math.max(
         0,
         Math.min(
           loose ? loose.target - 36 : Infinity,
           focus + (panorama ? Math.max(0, run.x - run.stage.end + 165) * 0.62 : 0),
-          i === 'castle' ? run.stage.end - w / 2 + 26 : width - w,
+          maxCam,
         ),
       ),
     )
+    const cam = i === 'castle' ? castleCamera(run, w, follow, maxCam) : follow
     back(cam, t)
     // Keep high spring jumps clear of the HUD, especially in landscape on phones.
     const rise = Math.max(0, 82 - base - run.y)
@@ -272,43 +321,56 @@ export function world(run: Run, w: number, h: number, base: number) {
       }
       floor(0, -224)
       if (i === 'nazaire') text('SAINT-NAZAIRE', run.stage.end, 37, 19, white)
-      let cargoIndex = 0
-      for (const p of run.platforms) {
-        if (p.type === 'salt' && p.x + p.w + 60 >= cam && p.x - 60 < cam + w)
-          at(p.x, p.y, () => saltMound(p, run.clock))
-        if (p.type === 'lift' || p.type === 'belt' || p.stop) {
-          at(p.x, p.y, () =>
-            roundedTop(p.w, 'metal', () => {
-              if (p.type === 'lift') cargo(p, h, cargoIndex++)
-              else if (p.type === 'belt') belt(p, t)
-              else vehicle(p, t)
-            }),
-          )
-        }
-      }
-      if (i === 'machines') elephant(run.stage.end + 177, -57, t, run.shower, run.x)
-      if (i === 'brevin') surf(run)
-      if (i === 'baule') kite(run, t)
-      if (i === 'castle') finale(run, t, arrival)
-      if (run.stage.biclown) stations(run)
-      if (run.onPitch) pitch(run)
-      at(run.stage.restart, 0, () => flag(run.checkpoint))
+      if (historic && run.stage.end - cam < w + 50) portal(run.stage.end + 50, t, forward)
       let feetY = run.y
-      for (const [x, y] of run.stage.springs ?? []) {
-        const last = run.lastSpring
-        const age = last?.x === x && last.y === y ? run.clock - last.time : Infinity
-        const height = springHeight(age)
-        at(x, y, () => spring(age, height))
-        // Follow the plate through release, without shifting the jump trajectory.
-        if (age < 0.12) feetY = y - height
-      }
+      periodInks(() => {
+        let cargoIndex = 0
+        for (const p of run.platforms) {
+          if (p.type === 'salt' && p.x + p.w + 60 >= cam && p.x - 60 < cam + w)
+            at(p.x, p.y, () => saltMound(p, run.clock))
+          if (p.type === 'lift' || p.type === 'belt' || p.stop) {
+            at(p.x, p.y, () =>
+              roundedTop(p.w, 'metal', () => {
+                if (p.type === 'lift') cargo(p, h, cargoIndex++)
+                else if (p.type === 'belt') belt(p, t)
+                else vehicle(p, t)
+              }),
+            )
+          }
+        }
+        if (i === 'machines') elephant(run.stage.end + 177, -57, t, run.shower, run.x)
+        if (i === 'brevin') surf(run)
+        if (i === 'baule') kite(run, t)
+        if (i === 'castle') {
+          finale(run, t, arrival)
+          at(courtyard.left - 17, 0, () => flag(!!run.count))
+          if (run.count) drawCount(run.count)
+        }
+        if (run.stage.biclown) stations(run)
+        if (run.onPitch) pitch(run)
+        at(run.stage.restart, 0, () => flag(run.checkpoint))
+        for (const [x, y] of run.stage.springs ?? []) {
+          const last = run.lastSpring
+          const age = last?.x === x && last.y === y ? run.clock - last.time : Infinity
+          const height = springHeight(age)
+          at(x, y, () => spring(age, height))
+          // Follow the plate through release, without shifting the jump trajectory.
+          if (age < 0.12) feetY = y - height
+        }
+      })
       for (const b of run.items) if (!b.taken) biscuit(b.x, b.y, t)
       for (const c of run.crystals) if (!c.taken && Math.abs(c.x - run.x) < w) saltCrystal(c.x, c.y, t)
-      if (run.onPitch) defenders(run)
-      else for (const e of run.enemies) if (!e.dead && e.kind !== 'fish') drawEnemy(e, run.clock)
-      if (run.support) oval(run.x, run.y, run.onBike ? 26 : 13, 2, '#17284499')
+      periodInks(() => {
+        if (run.onPitch) defenders(run)
+        else for (const e of run.enemies) if (!e.dead && e.kind !== 'fish') drawEnemy(e, run.clock)
+      })
+      if (run.support && !forward) oval(run.x, run.y, run.onBike ? 26 : 13, 2, '#17284499')
       if (!run.wait && !run.gameOver && run.onBike) cyclist(run, t)
-      else if (!run.wait && !run.gameOver)
+      else if (forward) {
+        const p = Math.min(1, forward / 1.12)
+        if (p < 1)
+          player(run.x + (run.stage.end + 50 - run.x) * p, feetY - 64 * p, 1, t, 'air', 2 * (1 - p), i)
+      } else if (!run.wait && !run.gameOver)
         player(
           run.x,
           feetY,
@@ -324,10 +386,15 @@ export function world(run: Run, w: number, h: number, base: number) {
           2,
           i,
         )
+      if (run.finished) curtainCall(run, t, arrival)
       if (run.stage.biclown) bikeHint(run, actionKey)
       if (!run.wait && !run.gameOver && (run.saltPower || run.shards.length)) saltEffect(run, t)
       for (const e of effects) sparkle(e.x, e.y, Math.ceil(e.life * 4), e.color)
     })
+    if (historic) {
+      grain(w, h, t)
+      returnToColour(w, h, run.stage.end + 50 - cam, base - 76, forward)
+    }
     if (run.goalTime !== null) celebrateGoal(w, h, run.clock - run.goalTime)
   }
 }

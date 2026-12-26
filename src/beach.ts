@@ -121,7 +121,7 @@ export function sand(p: Platform, h: number) {
     parasol(152, 0, '#ff553b')
   }
   if (p.x === 760) tent(25, 0, '#ed4b3b')
-  if (p.x === 1525) {
+  if (p.x === 1585) {
     tent(262, 0, '#e54f45')
     tent(218, 0, '#246fc1')
     parasol(163, 0, '#fc523b')
