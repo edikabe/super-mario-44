@@ -2,6 +2,7 @@ import { Music, type Track } from './music.ts'
 import type { GameEvent } from './game.ts'
 // Short synthesized sound effects, unlocked by the first user gesture.
 const sounds = {
+  bridge: [215, 760, 0.22],
   rewind: [890, 84, 1.4],
   projector: [119, 88, 0.11],
   chime: [310, 1870, 0.84],

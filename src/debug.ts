@@ -80,11 +80,14 @@ export function stagePicker(launch: (index: number) => Run, resetInput: () => vo
         for (const e of run.enemies) e.dead = true
       }
     }
-    if (run.stage.place === 'nazaire' && ending === 'port') {
-      run.checkpoint = true
-      run.clock = 4
-      run.x = run.stage.end - 20
-      run.support = run.platforms.find((p) => p.type === 'dock')
+    if (run.stage.place === 'nazaire') {
+      if (ending === 'port') run.clock = 4
+      if (ending === 'pont') {
+        run.clock = 18
+        run.checkpoint = true
+        run.x = run.stage.end - 44
+        run.support = run.platforms.at(-1)
+      }
     }
     if (
       run.stage.place === 'castle' &&

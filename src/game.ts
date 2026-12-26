@@ -20,6 +20,7 @@ export type GameEvent =
   | 'shower'
   | 'kite'
   | 'horn'
+  | 'bridge'
   | 'bell'
   | 'honk'
   | 'crystal'
@@ -239,43 +240,43 @@ export const stages: Stage[] = [
   {
     place: 'nazaire',
     name: 'Saint-Nazaire',
-    end: 2780,
-    restart: 906,
+    end: 3010,
+    restart: 1291,
     platforms: [
-      floor(-20, 244),
-      lift(334, 410, -36, 25),
-      lift(509, 589, -53, 31),
-      lift(696, 766, -48, 32),
-      floor(859, 1095),
-      lift(1193, 1265, -51, 25),
-      lift(1365, 1428, -94, 32),
-      lift(1533, 1599, -65, 30),
-      floor(1705, 1995),
-      lift(2086, 2178, -36, 22),
-      lift(2264, 2348, -54, 23),
-      floor(2442, 2880, 0, 'dock'),
+      floor(-20, 629, 0, 'dock'),
+      lift(719, 795, -36, 25),
+      lift(894, 974, -53, 31),
+      lift(1081, 1151, -48, 32),
+      floor(1244, 1480),
+      lift(1578, 1650, -51, 25),
+      lift(1750, 1813, -94, 32),
+      lift(1918, 1984, -65, 30),
+      floor(2090, 2380),
+      lift(2471, 2563, -36, 22),
+      lift(2649, 2733, -54, 23),
+      floor(2827, 3265, 0, 'dock'),
     ],
     enemies: [
-      ['gull', 452, -35, 19],
-      ['gull', 1140, -22, 12],
-      ['forklift', 1846, 0, 38],
-      ['gull', 2043, -35, 20],
-      ['forklift', 2507, 0, 12],
+      ['forklift', 402, 0, 30],
+      ['gull', 837, -35, 19],
+      ['gull', 1525, -22, 12],
+      ['forklift', 2231, 0, 38],
+      ['gull', 2428, -35, 20],
     ],
     biscuits: [
-      [174, -24],
-      [290, -110],
-      [455, -149],
-      [649, -173],
-      [975, -24],
-      [1148, -110],
-      [1330, -182],
-      [1485, -213],
-      [1650, -172],
-      [1846, -109],
-      [2040, -110],
-      [2212, -149],
-      [2388, -163],
+      [402, -110],
+      [675, -110],
+      [840, -149],
+      [1034, -173],
+      [1360, -24],
+      [1533, -110],
+      [1715, -182],
+      [1870, -213],
+      [2035, -172],
+      [2231, -109],
+      [2425, -110],
+      [2597, -149],
+      [2773, -163],
     ],
   },
   {
@@ -392,9 +393,7 @@ export const stages: Stage[] = [
       [1545, -57],
     ],
     crystals: [
-      [112, -30],
       [777, -35],
-      [1312, -88],
       [1724, -190],
     ],
     enemies: [
@@ -645,7 +644,7 @@ const fireDurationTicks = Math.round(2.75 / dt)
 const shotSpeed = 600,
   ballGravity = 1250
 const saltDurationTicks = Math.round(3 / dt)
-export const passageDuration = { rewind: 5.4, forward: 2.25 }
+export const passageDuration = { rewind: 5.4, forward: 2.25, bridge: 4.5 }
 export const stageLives = 3
 export class Run {
   private emit: Notify
@@ -656,7 +655,7 @@ export class Run {
   finished = false
   shower = 0
   kite = 0
-  inPort = 0
+  private departed = false
   passage?: { kind: keyof typeof passageDuration; age: number }
   bikeDock?: number
   honkedAt = -Infinity
@@ -727,7 +726,7 @@ export class Run {
     this.lives = stageLives
     this.shower = 0
     this.kite = 0
-    this.inPort = 0
+    this.departed = false
     this.index = index
     this.stage = stages[index]
     this.passage = !retry && this.stage.place === 'lu' ? { kind: 'rewind', age: 0 } : undefined
@@ -1095,15 +1094,15 @@ export class Run {
   }
   tick(axis: number, held: boolean) {
     if (this.finished || this.gameOver) return
-    // Run the two reels on fixed ticks, independently of the stage timer and physics.
+    // Run the travel sequences on fixed ticks, independently of the stage timer and physics.
     if (this.passage) {
       const reel = this.passage
       reel.age += dt
       if (reel.kind === 'rewind' && reel.age >= 0.65 && reel.age - dt < 0.65) this.emit('rewind')
       if (reel.age >= passageDuration[reel.kind]) {
         this.passage = undefined
-        if (reel.kind === 'forward') this.enter(this.index + 1)
-        else this.emit('projector')
+        if (reel.kind === 'rewind') this.emit('projector')
+        else this.enter(this.index + 1)
       }
       return
     }
@@ -1116,11 +1115,6 @@ export class Run {
         if (this.y === 0) this.support = this.platforms[0]
       }
       if (this.clock - this.goalTime >= 2.4) this.enter(this.index + 1)
-      return
-    }
-    if (this.inPort > 0) {
-      this.inPort += dt
-      if (this.inPort >= 3) this.enter(this.index + 1)
       return
     }
     if (this.kite > 0) {
@@ -1165,6 +1159,7 @@ export class Run {
     }
     this.buffer -= dt
     this.grace -= dt
+    const previousX = this.x
     this.x = Math.max(10, this.x + dt * (this.vx + (this.support?.speed || 0)))
     this.x = Math.min(this.x, this.count ? courtyard.right : this.stage.end + 24)
     // Prevent walking off a moving vehicle by accident. Jumping is still free.
@@ -1201,6 +1196,10 @@ export class Run {
           this.emit('spring', x, y)
         }
       }
+    }
+    if (this.stage.place === 'nazaire' && !this.departed && previousX < 125 && this.x >= 125) {
+      this.departed = true
+      this.emit('horn')
     }
     this.collect(this.crystals, 'crystal')
     this.collect(this.items, 'biscuit')
@@ -1286,9 +1285,9 @@ export class Run {
         this.vx = 0
         this.emit('kite', this.x, this.y - 32)
       } else if (this.stage.place === 'nazaire') {
-        this.inPort = dt
+        this.passage = { kind: 'bridge', age: 0 }
         this.vx = 0
-        this.emit('horn', this.x, this.y - 32)
+        this.emit('bridge')
       } else if (this.stage.place === 'machines') {
         this.shower = dt
         this.vx = 0

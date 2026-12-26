@@ -38,7 +38,7 @@ function traverse(useCrystals: boolean) {
   const jumps = [
     [251, 467, 652, 848, 1251, 1425, 1658, 1880, 2050],
     [222, 390, 550, 711, 1038, 1194, 1356, 1521, 1735, 1940, 2100, 2300, 2464, 2628],
-    [218, 390, 575, 740, 1070, 1251, 1405, 1580, 1763, 1970, 2150, 2323, 2445],
+    [329, 603, 775, 960, 1125, 1455, 1636, 1790, 1965, 2148, 2355, 2535, 2708],
     // Without the gull to bounce on, jump from the sand for the next biscuit.
     [225, 412, 571, 727, 886, 1225, 1386, 1530, 1713, 1910, 2113, 2300],
     [218, 376, 688, 970, 1207, 1391, 1618, 1805, 2015, 2224, 2608],
@@ -51,7 +51,12 @@ function traverse(useCrystals: boolean) {
   const events: GameEvent[] = []
   const game = new Run((e) => events.push(e))
   let armoredHits = 0
-  for (let i = 0; i < (185 + passageDuration.rewind + passageDuration.forward) / dt && !game.finished; i++) {
+  for (
+    let i = 0;
+    i < (185 + passageDuration.bridge + passageDuration.rewind + passageDuration.forward) / dt &&
+    !game.finished;
+    i++
+  ) {
     if (game.count) {
       fight(game, useCrystals)
       assert.equal(game.falls, 0, 'courtyard')
@@ -68,12 +73,18 @@ function traverse(useCrystals: boolean) {
       game.action()
     const ride = game.support
     const stay = ride?.stop && ride.x < ride.stop && game.x > ride.x + (ride.type === 'tram' ? 73 : 62)
-    const waitForCrane = game.stage.place === 'nazaire' && game.clock < 49 * dt
     const previous = game.stage
     const enemies = game.enemies
     const items = game.items
-    game.tick(stay || waitForCrane ? 0 : 1, true)
+    game.tick(stay ? 0 : 1, true)
     if (game.stage !== previous) {
+      if (previous.place === 'machines' && useCrystals) {
+        // Even with continuous volleys, the first and last wasps must be dodged on this route.
+        assert.deepEqual(
+          enemies.filter((e) => !e.dead).map((e) => e.start),
+          [343, 1631],
+        )
+      }
       armoredHits += enemies.filter((e) => armored(e.kind) && e.dead).length
       assert.ok(
         items.every((b) => b.taken),
@@ -85,8 +96,8 @@ function traverse(useCrystals: boolean) {
   assert.ok(game.finished)
   assert.ok(game.perfect)
   assert.equal(game.count?.hits, 3)
-  assert.equal(events.slice(0, events.indexOf('duel')).filter((e) => e === 'crystal').length, 12)
-  assert.equal(armoredHits, useCrystals ? 17 : 0)
+  assert.equal(events.slice(0, events.indexOf('duel')).filter((e) => e === 'crystal').length, 10)
+  assert.equal(armoredHits, useCrystals ? 15 : 0)
   assert.equal(events.filter((e) => e === 'shower').length, 1)
   assert.equal(events.filter((e) => e === 'kite').length, 1)
   assert.equal(events.filter((e) => e === 'horn').length, 1)
@@ -102,10 +113,10 @@ function traverse(useCrystals: boolean) {
 test('all ten scenes and 132 biscuits are reachable without firing a crystal', () => {
   assert.ok(!traverse(false).includes('shatter'))
 })
-test('all seventeen armored enemies and 132 biscuits are reachable in the same run', () => {
+test('all 132 biscuits are reachable while shooting and dodging the remaining wasps', () => {
   const events = traverse(true)
-  assert.equal(events.filter((e) => e === 'crystal').length, 15)
-  assert.ok(events.filter((e) => e === 'shatter').length > 17)
+  assert.equal(events.filter((e) => e === 'crystal').length, 13)
+  assert.ok(events.filter((e) => e === 'shatter').length > 15)
 })
 
 test('a collision with the first sand worm preserves biscuits and cannot duplicate them', () => {
@@ -606,7 +617,7 @@ test('a rising container catches falling feet and carries them through a full cy
     undefined,
     stages.findIndex((s) => s.place === 'nazaire'),
   )
-  game.clock = 1.5
+  game.clock = 1.3
   game.tick(0, false)
   const p = game.platforms.find((p) => p.lift)!
   game.support = undefined
@@ -689,28 +700,38 @@ test('both Guérande shrimp swim below the channel, leap and dive back in', () =
   }
 })
 
-test('Saint-Nazaire arrival holds on the quay and sounds the liner horn once before Saint-Brevin', () => {
+test('Saint-Nazaire: leave the liner once, then cross the bridge to Saint-Brevin', () => {
   const events: GameEvent[] = []
   const game = new Run(
-    (event) => events.push(event),
+    (e) => events.push(e),
     stages.findIndex((s) => s.place === 'nazaire'),
   )
-  const dock = game.platforms.find((p) => p.type === 'dock')!
+  assert.equal(game.support?.type, 'dock')
+  for (let i = 0; i < 80; i++) game.tick(1, false)
+  assert.ok(game.x > 150)
+  assert.equal(events.filter((e) => e === 'horn').length, 1)
+  game.fall()
+  for (let i = 0; i < 130; i++) game.tick(1, false)
+  assert.equal(events.filter((e) => e === 'horn').length, 1)
   game.x = game.stage.end - 44
-  game.support = dock
-  for (let i = 0; i < 0.5 / dt; i++) game.tick(1, false)
-  assert.equal(game.support, dock)
-  const stop = game.x
-  assert.ok(stop >= game.stage.end)
-  for (let i = 0; i < 2.5 / dt; i++) game.tick(-1, false)
-  assert.equal(game.x, stop)
+  game.support = game.platforms.at(-1)
+  for (let i = 0; i < 60 && !game.passage; i++) game.tick(1, false)
+  assert.equal(game.passage?.kind, 'bridge')
+  const elapsed = game.elapsed,
+    x = game.x
+  for (let i = 0; i < passageDuration.bridge / dt - 2; i++) {
+    game.jump()
+    game.tick(-1, true)
+  }
+  assert.equal(game.x, x)
+  assert.equal(game.elapsed, elapsed)
   assert.equal(game.stage.place, 'nazaire')
-  for (let i = 0; i < 0.5 / dt; i++) game.tick(0, false)
+  for (let i = 0; i < 4; i++) game.tick(0, false)
   assert.equal(game.stage.place, 'brevin')
-  assert.equal(game.inPort, 0)
+  assert.equal(game.passage, undefined)
   assert.deepEqual(
-    events.filter((e) => e === 'horn' || e === 'enter'),
-    ['enter', 'horn', 'enter'],
+    events.filter((e) => ['horn', 'bridge', 'enter'].includes(e)),
+    ['enter', 'horn', 'bridge', 'enter'],
   )
 })
 

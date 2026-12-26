@@ -36,6 +36,7 @@ import { celebrateGoal } from './kop.ts'
 import { defenders, football } from './football.ts'
 import { marsh, marshBank, saltMound } from './marsh.ts'
 import { bay, sand, kite } from './beach.ts'
+import { crossing } from './bridge.ts'
 import { estuary, dock } from './nazaire.ts'
 import { brevin, cargo, surf } from './coast.ts'
 
@@ -254,6 +255,7 @@ function castleCamera(run: Run, w: number, follow: number, gate: number) {
 export function world(run: Run, w: number, h: number, base: number) {
   const i = run.stage.place
   const historic = i === 'lu'
+  const bridge = i === 'nazaire' ? crossing(w, h) : undefined
   const intro = historic && run.passage?.kind === 'rewind' ? prologue(w, h, base) : undefined
   const panorama = historic || i === 'machines' || i === 'baule' || i === 'castle'
   const width = run.stage.end + (i === 'nazaire' ? Math.ceil(w * 0.68) : panorama ? 290 : 93)
@@ -283,8 +285,11 @@ export function world(run: Run, w: number, h: number, base: number) {
       for (const p of run.platforms)
         at(p.x, p.y + 224, () => {
           if (p.type === 'dock') {
-            const length = width - p.x
-            roundedTop(length, 'stone', () => dock(length, h - base, run.stage.end - p.x))
+            const departure = p.x < 0
+            const length = departure ? p.w : width - p.x
+            roundedTop(length, 'stone', () =>
+              dock(length, h - base, departure ? 148 - p.x : run.stage.end - p.x),
+            )
           } else if (p.type === 'quay' || p.type === 'tile' || p.type === 'pontoon' || p.type === 'cycle') {
             const material = i === 'baule' ? 'sand' : p.type === 'quay' ? 'turf' : 'stone'
             roundedTop(p.w, material, () => platform(p, h - base - p.y, i))
@@ -294,6 +299,7 @@ export function world(run: Run, w: number, h: number, base: number) {
     }),
   )
   return (t: number, effects: Particle[], arrival = 0, actionKey = 'X') => {
+    if (bridge && run.passage?.kind === 'bridge') return bridge(run.passage.age)
     if (intro && run.passage?.kind === 'rewind') return intro(run.passage.age)
     const forward = run.passage?.kind === 'forward' ? run.passage.age : 0
     const focus = run.goalTime !== null ? width - w : run.x - w * 0.32
@@ -320,7 +326,14 @@ export function world(run: Run, w: number, h: number, base: number) {
         for (const e of run.enemies) if (e.kind === 'fish' && !e.dead) drawEnemy(e, run.clock)
       }
       floor(0, -224)
-      if (i === 'nazaire') text('SAINT-NAZAIRE', run.stage.end, 37, 19, white)
+      if (i === 'nazaire') {
+        text('SAINT-NAZAIRE', 148, 37, 19, white)
+        text('ST-BREVIN', run.stage.end - 10, 37, 18, white)
+        at(run.stage.end + 41, 37, () => {
+          r(-7, -1, 12, 3, white)
+          poly(white, 1, -6, 8, 0, 1, 7)
+        })
+      }
       if (historic && run.stage.end - cam < w + 50) portal(run.stage.end + 50, t, forward)
       let feetY = run.y
       periodInks(() => {

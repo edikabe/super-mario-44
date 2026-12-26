@@ -25,7 +25,7 @@ Les crabes, engrenages et rouleaux portent des pointes, et les guêpes mécaniqu
 | --- | --- |
 | La Baule | Saute par-dessus les vers de sable, surveille les mouettes et fais décoller le cerf-volant. |
 | Marais de Guérande | Traverse les bassins des paludiers, évite les crevettes et saute de tas de sel en tas de sel avant qu’ils ne s’écroulent dans l’eau. |
-| Saint-Nazaire | Longe le pont à haubans, saute entre les conteneurs et évite les chariots élévateurs. Le Queen Mary 2 t’accueille sur les quais. |
+| Saint-Nazaire | Pars du port au son de la sirène du Queen Mary 2. Saute entre les conteneurs et évite les chariots élévateurs. À la sortie, la caméra passe derrière Mario pour la traversée automatique du pont de Saint-Nazaire vers Saint-Brevin. |
 | Saint-Brevin | Repère les poissons, les crabes et l’écume qui annonce les vagues. |
 | Navibus Loire | Embarque deux fois et surveille les mouettes au-dessus de la Loire. |
 | Les Machines de l’île | Évite les engrenages et les guêpes mécaniques, créatures imaginées pour le jeu. Les trois ressorts mènent au Grand Éléphant. Attention à la douche ! |
@@ -52,7 +52,7 @@ Connecte une manette à ton ordinateur en USB ou Bluetooth, ouvre le jeu sur `lo
 
 ## Développer
 
-Références des décors : [les Anneaux du quai des Antilles](docs/anneaux.md), [la tour LU](docs/tour-lu.md), [la biscuiterie en 1909](docs/biscuiterie.md) et [les abords du château des ducs de Bretagne](docs/abords-chateau.md).
+Références des décors : [les pylônes du pont de Saint-Nazaire](https://commons.wikimedia.org/wiki/File:Saint-Nazaire-Bruecke_Pylon.jpg), [les Anneaux du quai des Antilles](docs/anneaux.md), [la tour LU](docs/tour-lu.md), [la biscuiterie en 1909](docs/biscuiterie.md) et [les abords du château des ducs de Bretagne](docs/abords-chateau.md).
 
 Node.js 24+ et npm. Depuis la racine du dépôt :
 
@@ -67,7 +67,7 @@ npm run preview   # tester le build localement
 
 ### Tester un tableau directement
 
-Avec `npm run dev:debug`, ajoute `?menu` pour accéder directement à l’accueil ou choisis un tableau au clavier, à la manette ou à l’écran. Sur un serveur `npm run dev` déjà lancé, ajoute `?debug` à l’URL pour ouvrir le sélecteur ou `?debug=7` pour démarrer à la Beaujoire ou `?debug=8` pour Commerce. Les touches **1 à 9**, puis **0** pour le château, lancent ou relancent un tableau. **F2** rouvre la liste. En debug, choisir un tableau par le sélecteur, un raccourci ou une URL crédite tous les biscuits des tableaux précédents. Le compteur local démarre à zéro : au château, tu commences avec **119/132** au total et **00/13** sur place. Pour tester les crabes sur leurs plateformes respectives, ouvre `?debug=1&fin=sel` à La Baule, `?debug=2&fin=sel` à Guérande ou `?debug=5&fin=sel` sur le Navibus. Pour tester le ballon de feu, ouvre `?debug=7&fin=feu`. Pour affronter le gardien devant le kop, ouvre `?debug=7&fin=but`. Pour arriver directement devant la borne Biclown, ouvre `?debug=8&fin=biclown`, ou `?debug=8&fin=pouet` pour essayer le klaxon près des pigeons. Pour admirer le Queen Mary 2 à quai, ouvre `?debug=3&fin=port` puis avance vers la droite pour le coup de sirène. Pour voir le voyage en 1909, ouvre `?debug=9`. Pour rejoindre directement l’atelier ou la sortie, ajoute `&fin=atelier` ou `&fin=horloge`. Pour affronter le comte directement, ouvre `?debug=10&fin=boss`. Pour voir le dénouement sans refaire le trajet, utilise `?debug=10&fin=simple` ou `?debug=10&fin=132`. Ces raccourcis et les URL de debug sont désactivés dans le build public.
+Avec `npm run dev:debug`, ajoute `?menu` pour accéder directement à l’accueil ou choisis un tableau au clavier, à la manette ou à l’écran. Sur un serveur `npm run dev` déjà lancé, ajoute `?debug` à l’URL pour ouvrir le sélecteur ou `?debug=7` pour démarrer à la Beaujoire ou `?debug=8` pour Commerce. Les touches **1 à 9**, puis **0** pour le château, lancent ou relancent un tableau. **F2** rouvre la liste. En debug, choisir un tableau par le sélecteur, un raccourci ou une URL crédite tous les biscuits des tableaux précédents. Le compteur local démarre à zéro : au château, tu commences avec **119/132** au total et **00/13** sur place. Pour tester les crabes sur leurs plateformes respectives, ouvre `?debug=1&fin=sel` à La Baule, `?debug=2&fin=sel` à Guérande ou `?debug=5&fin=sel` sur le Navibus. Pour tester le ballon de feu, ouvre `?debug=7&fin=feu`. Pour affronter le gardien devant le kop, ouvre `?debug=7&fin=but`. Pour arriver directement devant la borne Biclown, ouvre `?debug=8&fin=biclown`, ou `?debug=8&fin=pouet` pour essayer le klaxon près des pigeons. Pour admirer le Queen Mary 2 à quai, ouvre `?debug=3&fin=port` puis avance vers la droite pour le coup de sirène. Pour rejoindre la traversée du pont, ouvre `?debug=3&fin=pont` puis avance vers la droite. Pour voir le voyage en 1909, ouvre `?debug=9`. Pour rejoindre directement l’atelier ou la sortie, ajoute `&fin=atelier` ou `&fin=horloge`. Pour affronter le comte directement, ouvre `?debug=10&fin=boss`. Pour voir le dénouement sans refaire le trajet, utilise `?debug=10&fin=simple` ou `?debug=10&fin=132`. Ces raccourcis et les URL de debug sont désactivés dans le build public.
 
 ### Ressources
 

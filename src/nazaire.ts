@@ -1,70 +1,6 @@
 import { cloud, wisps } from './clouds.ts'
-import {
-  rect as r,
-  dot,
-  oval,
-  poly,
-  line,
-  at,
-  layer,
-  white,
-  ink,
-  text,
-  rng,
-  gradient,
-  round,
-} from './pixels.ts'
+import { rect as r, dot, oval, poly, line, at, layer, white, ink, text, rng, gradient } from './pixels.ts'
 
-// Keep deck, viaduct piers and stay anchors on the same road profile.
-function road(distance: number) {
-  const u = Math.min(1, Math.abs(distance) / 425)
-  return -round(9 + 77 * (1 - u * u * (3 - 2 * u)))
-}
-function bridge() {
-  const steel = '#54476c'
-  for (const side of [-1, 1])
-    at(
-      0,
-      0,
-      () => {
-        for (let x = 98; x < 425; x += 41) {
-          const y = road(x)
-          r(x - 3, y, 7, -y, steel)
-          r(x - 3, y, 3, -y, '#ad9da8')
-          r(x - 6, y + 5, 13, 6, steel)
-          r(x - 6, -4, 13, 4, steel)
-          r(x - 5, -3, 6, 3, '#b49597')
-        }
-        for (let j = 0; j < 10; j++) {
-          const a = 92 - j * 9,
-            b = 107 + j * 10,
-            y = -166 + j * 6
-          line(98, y, a, road(a), '#fff4d9')
-          line(98, y, b, road(b), '#ffdfb4')
-        }
-        r(94, -170, 9, 170, steel)
-        r(95, -170, 5, 170, '#bda7a2')
-        for (let i = 0; i < 10; i++) {
-          r(94, -170 + i * 9, 9, 9, i % 2 ? '#f5edd6' : '#dc403b')
-          r(100, -170 + i * 9, 3, 9, i % 2 ? '#bcb1c2' : '#a52e42')
-        }
-        dot(98, -172, 3, '#fa5b45')
-        dot(98, -172, 1, white)
-        for (let x = 0; x < 425; x++) {
-          const y = road(x)
-          r(x, y, 1, 9, steel)
-          r(x, y, 1, 4, '#e55d47')
-          r(x, y - 1, 1, 1, '#ffeecc')
-          if (x % 29 === 5) {
-            r(x, y - 6, 1, 6, steel)
-            r(x - 2, y - 7, 3, 1, white)
-          }
-        }
-      },
-      side,
-      1,
-    )
-}
 function crane(x: number, y: number, side: number) {
   at(
     x,
@@ -149,7 +85,7 @@ function queenMary() {
   r(-189, -62, 2, 7, white)
 }
 
-// The ship is moored in the last stretch, centred when the camera stops.
+// West to east through the port. The bridge is only seen on the road to Saint-Brevin.
 export function estuary(w: number, h: number, base: number, lastCam: number) {
   const horizon = base - 55,
     width = w + Math.ceil(lastCam * 0.42)
@@ -166,8 +102,7 @@ export function estuary(w: number, h: number, base: number, lastCam: number) {
       r(x, horizon - y, 12, y, '#a87588')
       r(x + 2, horizon - y + 3, 4, 2, '#ffd191')
     }
-    at(Math.round(w * 0.44 + 56), horizon, bridge)
-    for (let x = width - w - 120; x < width; x += 168) {
+    for (let x = 70; x < width - 190; x += 168) {
       crane(x, horizon, rand(2) ? 1 : -1)
       r(x - 51, horizon - 19, 109, 19, '#694569')
       for (let j = 0; j < 5; j++) {
@@ -189,9 +124,9 @@ export function estuary(w: number, h: number, base: number, lastCam: number) {
   const ship = layer(406, 146, () => at(201, 145, queenMary))
   return (cam: number, t: number) => {
     sky(-cam * 0.42, 0)
-    const x = w / 2 + (lastCam - cam) * 0.66,
+    const x = Math.min(w / 2, 360) - cam * 0.62,
       y = horizon + 7 + Math.sin(t * 1.6)
-    if (x < w + 205) {
+    if (x > -205) {
       oval(x, y + 1, 171, 4, '#443451')
       for (let i = 0; i < 55; i++) {
         const d = (i * 17) % 30
@@ -227,7 +162,7 @@ export function estuary(w: number, h: number, base: number, lastCam: number) {
   }
 }
 
-export function dock(w: number, h: number, finish: number) {
+export function dock(w: number, h: number, label: number) {
   r(0, 0, w, h, ink)
   r(2, 2, w - 4, h, '#534f64')
   r(2, 2, w - 4, 9, '#9295a3')
@@ -237,7 +172,7 @@ export function dock(w: number, h: number, finish: number) {
     r(x + 2, 24, 7, 3, '#766777')
   }
   for (let x = 14; x < w - 20; x += 150) {
-    if (Math.abs(x - finish) < 65) continue
+    if (Math.abs(x - label) < 65) continue
     r(x, -11, 11, 11, ink)
     r(x - 2, -12, 15, 4, ink)
     r(x, -11, 11, 2, '#ffad40')
@@ -245,6 +180,6 @@ export function dock(w: number, h: number, finish: number) {
     oval(x + 32, 36, 6, 9, '#37314b')
     r(x + 24, 22, 10, 2, '#736b88')
   }
-  r(finish - 62, 24, 124, 27, ink)
-  r(finish - 60, 26, 120, 23, '#34628c')
+  r(label - 62, 24, 124, 27, ink)
+  r(label - 60, 26, 120, 23, '#34628c')
 }

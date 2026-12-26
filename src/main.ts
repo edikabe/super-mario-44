@@ -140,7 +140,6 @@ function updateTouch() {
     usingPad ||
     run.finished ||
     run.count?.beaten ||
-    !!run.inPort ||
     !!run.passage ||
     run.goalTime !== null
 }
@@ -200,17 +199,16 @@ function event(name: GameEvent, x = 0, y = 0) {
     effects = []
     return
   }
-  if (name === 'rewind') return
-  if (name === 'chime' || name === 'projector') {
+  if (name === 'rewind' || name === 'horn') return
+  if (name === 'chime' || name === 'projector' || name === 'bridge') {
     resetInput()
     $('#hud').hidden = !!run.passage
     updateTouch()
     return
   }
-  if (name === 'horn' || name === 'goal') {
+  if (name === 'goal') {
     resetInput()
     $('#touch').hidden = true
-    if (name === 'horn') return
   }
   if (name === 'duel') {
     introducing = true
@@ -267,7 +265,7 @@ let introducing = false
 function updateStageTitle() {
   // Use the stage clock: pausing freezes the intro and respawning never replays it.
   const remaining = run.count ? 1.55 - run.count.time : 2 - run.clock
-  if (remaining <= 0 || run.finished || run.wait > 0) {
+  if (remaining <= 0 || run.passage || run.finished || run.wait > 0) {
     introducing = false
     stageTitle.hidden = true
     return
