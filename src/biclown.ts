@@ -105,6 +105,31 @@ export function stations(run: Run) {
   station(lane.dropoff)
   if (run.bikeDock !== undefined) at(run.bikeDock, 0, () => frame(0))
 }
+export function bikeHint(run: Run, key: string) {
+  const dock = run.nearbyDock
+  if (dock === undefined || dock !== run.bikeDock) return
+  // A small brass button beside the handlebar, no tutorial bubble.
+  const x = dock + 21,
+    y = -46 + Math.round(1.5 * Math.sin(run.clock * 6))
+  dot(x, y, 9, ink)
+  dot(x, y, 7, yellow)
+  if (key === '○') {
+    dot(x, y, 5, ink)
+    dot(x, y, 3, yellow)
+  } else text(key, x, y, 16, ink)
+}
+function hornPulse(age: number) {
+  for (const start of [0, 0.14]) {
+    const p = (age - start) / 0.15
+    if (p < 0 || p >= 1) continue
+    const x = 27 + 10 * p
+    for (const i of [-1, 0, 1]) {
+      const y = -35 + i * (4 + p * 5)
+      line(x, y, x + 6, y + i * 4, ink, 3)
+      line(x + 1, y + 1, x + 6, y + 1 + i * 4, p < 0.6 ? yellow : white, 2)
+    }
+  }
+}
 export function cyclist(run: Run, t: number) {
   // Wheels and pedals follow distance, so they stop when the player stops.
   const spin = (run.x * run.face) / 11
@@ -126,6 +151,7 @@ export function cyclist(run: Run, t: number) {
       }
       leg(crank + Math.PI)
       frame(spin)
+      hornPulse(run.clock - run.honkedAt)
       leg(crank)
       player(-3, -16, 1, t, 'cycle', 2)
       line(-5, -38, 9, -33, ink, 6)

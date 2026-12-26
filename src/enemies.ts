@@ -1,5 +1,5 @@
 import { rect as r, dot, oval, poly, line, at, ink, white, round, scaledSprite } from './pixels.ts'
-import { armored, channelY, type Enemy } from './game.ts'
+import { armored, channelY, rotor, type Enemy } from './game.ts'
 
 function crabOrRoller(roller: boolean, t: number) {
   const f = round(Math.sin(t * 12) * 2)
@@ -40,20 +40,80 @@ function eye(x: number, y: number) {
   r(x, y, 4, 5, white)
   r(x + 2, y + 2, 2, 3, ink)
 }
-function wings(kind: 'bat' | 'gull' | 'pigeon' | 'drone', t: number) {
+// A fictional clockwork wasp built from the same wood and brass as the elephant.
+function wasp(e: Enemy, t: number) {
+  const brass = '#ffbd39',
+    copper = '#c66331',
+    steel = '#94afcb'
+  at(
+    e.x,
+    e.y,
+    () => {
+      const kick = round(2 * Math.sin(t * 16))
+      // Hinged legs with hooked feet.
+      for (const s of [-1, 1]) {
+        const x = s * 8
+        line(x, -10, x + s * 4, -5 + kick, ink, 3)
+        line(x + s * 4, -5 + kick, x, -2, ink, 2)
+        dot(x + s * 4, -4 + kick, 2, ink)
+        dot(x + s * 4, -4 + kick, 1, brass)
+      }
+      // Stinger, striped abdomen, riveted thorax and the pilot's red lens.
+      poly(ink, -26, -10, -14, -18, -13, -7)
+      line(-22, -11, -16, -13, steel, 2)
+      oval(-9, -14, 12, 8, ink)
+      oval(-9, -14, 10, 6, '#ffb32b')
+      for (const x of [-16, -10]) line(x, -19, x + 3, -11, ink, 4)
+      r(-14, -19, 8, 1, '#fff590')
+      dot(0, -15, 11, ink)
+      dot(0, -15, 9, copper)
+      dot(0, -15, 7, brass)
+      dot(0, -15, 5, ink)
+      dot(0, -15, 3, '#777994')
+      r(-1, -17, 2, 4, white)
+      for (const x of [6, 12]) {
+        line(x, -19, x + 4, -27, ink, 2)
+        dot(x + 4, -26, 2, brass)
+      }
+      dot(12, -15, 10, ink)
+      dot(12, -15, 8, copper)
+      r(6, -19, 15, 9, ink)
+      r(9, -17, 11, 5, '#ff362d')
+      r(14, -17, 4, 4, '#ffde81')
+      r(16, -17, 2, 2, white)
+      line(7, -22, 19, -19, ink, 2)
+      line(7, -23, 19, -20, brass, 2)
+      r(11, -9, 7, 2, ink)
+    },
+    e.facing,
+    1,
+  )
+  // The blurred sweep stays visible even when the blades point into the screen.
+  at(e.x, e.y - rotor.height, () => {
+    const radius = rotor.radius
+    r(-3, 0, 6, 10, ink)
+    r(-1, 1, 2, 8, steel)
+    oval(0, 0, radius, rotor.halfThickness, '#ffe9a55e')
+    for (const s of [-1, 1]) {
+      r(s * radius - 1, -1, 3, 3, '#ff593e')
+      r(s * radius - 5, -2, 10, 1, '#fff3d4ab')
+    }
+    for (let i = 0; i < 3; i++) {
+      const angle = t * 25 + (i * 2 * Math.PI) / 3,
+        x = (radius - 2) * Math.cos(angle),
+        y = 3 * Math.sin(angle)
+      line(-2, -2, x - 2, y - 2, ink, 5)
+      line(-1, -1, x - 1, y - 1, steel, 3)
+      line(0, 0, x, y, white)
+      line(x * 0.75 - 1, y * 0.75 - 1, x - 1, y - 1, '#fd5136', 3)
+    }
+    dot(0, 0, 5, ink)
+    dot(0, 0, 3, brass)
+    r(-1, -2, 2, 2, white)
+  })
+}
+function wings(kind: 'bat' | 'gull' | 'pigeon', t: number) {
   const flap = round(Math.sin(t * 13) * 8)
-  if (kind === 'drone') {
-    r(-2, -24, 4, 11, ink)
-    r(-12, -25, 24, 3, ink)
-    r(-11, -25, round(10 + 9 * Math.sin(t * 35)), 1, '#ffec93')
-    oval(0, -10, 14, 10, ink)
-    oval(0, -10, 12, 8, '#c26231')
-    r(-10, -16, 20, 3, '#ffcb55')
-    r(-8, -11, 20, 7, ink)
-    r(0, -10, 9, 4, '#67fbff')
-    r(-15, -11, 4, 5, '#ff413d')
-    return
-  }
   if (kind === 'bat') {
     for (const s of [-1, 1]) {
       poly(ink, s * 4, -12, s * 17, -20 + flap, s * 20, -8 + flap, s * 12, -10 + flap, s * 6, -3)
@@ -261,6 +321,7 @@ function spikes(y: number) {
 }
 export function drawEnemy(e: Enemy, t: number) {
   const kind = e.kind
+  if (kind === 'wasp') return wasp(e, t)
   if (kind === 'shrimp' || kind === 'fish') return drawSwimmer(e, t)
   scaledSprite(e.x, e.y, 1.25, () =>
     at(
@@ -287,8 +348,7 @@ export function drawEnemy(e: Enemy, t: number) {
           case 'gull':
           case 'pigeon':
           case 'bat':
-          case 'drone':
-            return wings(kind, t)
+            return wings(kind, e.fleeing ? t * 2.5 : t)
           case 'forklift':
             return machine(kind, t)
           case 'cookie':

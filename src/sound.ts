@@ -8,6 +8,9 @@ const sounds = {
   shatter: [590, 53, 0.22],
   biscuit: [950, 1570, 0.13],
   spring: [230, 1130, 0.27],
+  ignite: [435, 2350, 0.36],
+  fireKick: [950, 68, 0.38],
+  blast: [167, 28, 0.29],
   kick: [190, 52, 0.09],
   tackle: [235, 810, 0.16],
   block: [405, 87, 0.16],
@@ -34,6 +37,34 @@ export function unlock() {
 }
 export function effect(name: GameEvent) {
   if (!audio) return
+  if (name === 'honk') {
+    // Two squeezes of a rubber bulb, a short squeak then a lower, longer one.
+    const now = audio.currentTime
+    for (const [offset, hz, duration] of [
+      [0, 475, 0.12],
+      [0.14, 358, 0.18],
+    ]) {
+      const start = now + offset,
+        reed = audio.createOscillator(),
+        filter = audio.createBiquadFilter(),
+        gain = audio.createGain()
+      reed.type = 'sawtooth'
+      reed.frequency.setValueAtTime(hz * 0.68, start)
+      reed.frequency.exponentialRampToValueAtTime(hz * 1.12, start + 0.026)
+      reed.frequency.exponentialRampToValueAtTime(hz * 0.78, start + duration)
+      filter.type = 'bandpass'
+      filter.frequency.value = hz * 2.2
+      filter.Q.value = 1.2
+      gain.gain.setValueAtTime(0, start)
+      gain.gain.linearRampToValueAtTime(0.13, start + 0.014)
+      gain.gain.setValueAtTime(0.11, start + duration * 0.62)
+      gain.gain.linearRampToValueAtTime(0, start + duration)
+      reed.connect(filter).connect(gain).connect(audio.destination)
+      reed.start(start)
+      reed.stop(start + duration)
+    }
+    return
+  }
   if (name === 'bell') {
     const now = audio.currentTime
     for (const offset of [0, 0.13]) {

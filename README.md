@@ -9,7 +9,7 @@ Le jeu se joue en **paysage uniquement**. Sur téléphone et tablette, l’écra
 Si tu tournes l’appareil en portrait pendant une partie, elle se met en pause. Repasse en paysage puis touche **Reprendre** pour continuer au même endroit.
 
 - **← / →** ou **Q / D** : courir. **Espace**, **Z** ou **↑** : sauter. Garde la touche enfoncée pour les grands sauts.
-- **X**, **S** ou **↓** : action. À la Beaujoire, tire au ballon, même en plein saut. À Commerce, prends ou rends le Biclown près d’une borne, ou fais sonner la sonnette en roulant. Après avoir ramassé un cristal de sel, tu peux tirer plusieurs fois pendant **3 secondes**, un tir par pression.
+- **X**, **S** ou **↓** : action. À la Beaujoire, tire au ballon, même en plein saut. À Commerce, prends le Biclown à la borne, klaxonne en roulant et rends-le à la borne d’arrivée. Après avoir ramassé un cristal de sel, tu peux tirer plusieurs fois pendant **3 secondes**, un tir par pression.
 - **Échap** ou **P** : pause et reprise. La pause rappelle les commandes du périphérique actif.
 - **Note de musique** : si le navigateur bloque la lecture automatique, clique sur **Écouter** pour lancer le thème de l’accueil (« Tous à bord ! »). Ensuite, ce bouton coupe ou réactive la musique 8 bits originale. **Haut-parleur** : coupe ou réactive tout le son.
 - Chaque tableau commence avec **trois vies**. Après une chute, tu repars du dernier drapeau ou du début du tableau, en gardant tes biscuits. À zéro vie, **Réessayer** relance le tableau depuis le début : seuls ses biscuits sont à ramasser de nouveau.
@@ -17,7 +17,7 @@ Si tu tournes l’appareil en portrait pendant une partie, elle se met en pause.
 <details>
 <summary>Indices pour les dix tableaux (révèle les surprises du parcours)</summary>
 
-Les crabes, engrenages et rouleaux portent des pointes. On peut les éviter, mais seul un **cristal de sel de Guérande** permet de les détruire. La jauge sous le cristal indique le temps restant et vire à l’orange en fin de bonus. Chaque pression sur **B** lance un éclat qui vise en priorité un ennemi à pointes devant toi. Un nouveau cristal réinitialise la jauge sans cumuler les durées. Une chute réinitialise les cristaux et les ennemis, sans modifier la récolte de biscuits.
+Les crabes, engrenages et rouleaux portent des pointes, et les guêpes mécaniques ont des pales dangereuses. On peut les éviter, mais seul un **cristal de sel de Guérande** permet de les détruire. La jauge sous le cristal indique le temps restant et vire à l’orange en fin de bonus. Chaque pression sur **B** lance un éclat qui vise en priorité un ennemi blindé devant toi. Un nouveau cristal réinitialise la jauge sans cumuler les durées. Une chute réinitialise les cristaux et les ennemis, sans modifier la récolte de biscuits.
 
 | Tableau | Passage clé |
 | --- | --- |
@@ -26,9 +26,9 @@ Les crabes, engrenages et rouleaux portent des pointes. On peut les éviter, mai
 | Saint-Nazaire | Longe le pont à haubans, saute entre les conteneurs et évite les chariots élévateurs. Le Queen Mary 2 t’accueille sur les quais. |
 | Saint-Brevin | Repère les poissons, les crabes et l’écume qui annonce les vagues. |
 | Navibus Loire | Embarque deux fois et surveille les mouettes au-dessus de la Loire. |
-| Les Machines de l’île | Évite les engrenages et les drones. Les trois ressorts mènent au Grand Éléphant. Attention à la douche ! |
-| La Beaujoire | Saute par-dessus les huit défenseurs ou tire au moment du tacle pour éviter le contre, puis marque ! |
-| Commerce | Entre les deux trams de la ligne 1, la piste cyclable se parcourt en Biclown. |
+| Les Machines de l’île | Évite les engrenages et les guêpes mécaniques, créatures imaginées pour le jeu. Les trois ressorts mènent au Grand Éléphant. Attention à la douche ! |
+| La Beaujoire | Le kop s’anime et les huit défenseurs varient leurs courses, feintes et duels aériens. Saute ou tire pendant le tacle. Attrape le ballon de feu en sautant après le drapeau : ton prochain tir traverse les défenseurs. Un but, sur un tir ou en conduisant le ballon, déclenche la fête puis le départ pour Commerce. |
+| Commerce | Entre les deux trams de la ligne 1, la piste cyclable se parcourt en Biclown. Le pouet-pouet ne fait fuir que les pigeons tout proches. |
 | Biscuiterie LU | Adapte tes élans aux tapis roulants pour éviter les rouleaux et les biscuits au chocolat bondissants. |
 | Château d’Anne de Bretagne | Passe les gardes et les chauves-souris pour ouvrir la herse et libérer la princesse. |
 
@@ -65,7 +65,7 @@ npm run preview   # tester le build localement
 
 ### Tester un tableau directement
 
-Avec `npm run dev:debug`, ajoute `?menu` pour accéder directement à l’accueil ou choisis un tableau au clavier, à la manette ou à l’écran. Sur un serveur `npm run dev` déjà lancé, ajoute `?debug` à l’URL pour ouvrir le sélecteur ou `?debug=7` pour démarrer à la Beaujoire ou `?debug=8` pour Commerce. Les touches **1 à 9**, puis **0** pour le château, lancent ou relancent un tableau avec les compteurs à zéro. **F2** rouvre la liste. Pour tester le cristal face aux deux crabes, ouvre `?debug=1&fin=sel`. Pour arriver directement devant la borne Biclown, ouvre `?debug=8&fin=biclown`. Pour admirer le Queen Mary 2 à quai, ouvre `?debug=3&fin=port` puis avance vers la droite pour le coup de sirène. Pour voir le dénouement sans refaire le trajet, utilise `?debug=10&fin=simple` ou `?debug=10&fin=132`. Ces raccourcis et les URL de debug sont désactivés dans le build public.
+Avec `npm run dev:debug`, ajoute `?menu` pour accéder directement à l’accueil ou choisis un tableau au clavier, à la manette ou à l’écran. Sur un serveur `npm run dev` déjà lancé, ajoute `?debug` à l’URL pour ouvrir le sélecteur ou `?debug=7` pour démarrer à la Beaujoire ou `?debug=8` pour Commerce. Les touches **1 à 9**, puis **0** pour le château, lancent ou relancent un tableau avec les compteurs à zéro. **F2** rouvre la liste. Pour tester le cristal face aux deux crabes, ouvre `?debug=1&fin=sel`. Pour tester le ballon de feu, ouvre `?debug=7&fin=feu`. Pour tester la célébration du kop, ouvre `?debug=7&fin=but` et tire. Pour arriver directement devant la borne Biclown, ouvre `?debug=8&fin=biclown`, ou `?debug=8&fin=pouet` pour essayer le klaxon près des pigeons. Pour admirer le Queen Mary 2 à quai, ouvre `?debug=3&fin=port` puis avance vers la droite pour le coup de sirène. Pour voir le dénouement sans refaire le trajet, utilise `?debug=10&fin=simple` ou `?debug=10&fin=132`. Ces raccourcis et les URL de debug sont désactivés dans le build public.
 
 ### Ressources
 
@@ -75,4 +75,4 @@ La simulation à pas fixe (120 Hz) et le parcours sont dans `src/game.ts`. Le re
 
 ## Démo GitHub Pages
 
-Sélectionne **GitHub Actions** dans les réglages Pages du dépôt, puis lance manuellement **Démo GitHub Pages** depuis `main`. Le workflow teste le jeu et ne déploie que `dist/`. Vite génère des URL relatives pour permettre l’hébergement sous `/mario44/`.
+Sélectionne **GitHub Actions** dans les réglages Pages du dépôt, puis lance manuellement **Démo GitHub Pages** depuis `main`. Le workflow teste le jeu et ne déploie que `dist/`. Vite génère des URL relatives pour permettre l’hébergement sous `/super-mario-44/`.

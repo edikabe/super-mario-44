@@ -1,3 +1,4 @@
+import { defend, type Challenge } from './defense.ts'
 export type GameEvent =
   | 'jump'
   | 'flag'
@@ -8,6 +9,9 @@ export type GameEvent =
   | 'fall'
   | 'biscuit'
   | 'stomp'
+  | 'ignite'
+  | 'fireKick'
+  | 'blast'
   | 'kick'
   | 'tackle'
   | 'block'
@@ -15,6 +19,7 @@ export type GameEvent =
   | 'kite'
   | 'horn'
   | 'bell'
+  | 'honk'
   | 'crystal'
   | 'launch'
   | 'shatter'
@@ -52,6 +57,7 @@ interface Stage {
   waves?: [number, number][]
   springs?: [number, number][]
   enemies: [kind: EnemyKind, x: number, y: number, range: number][]
+  fireballs?: [number, number][]
   crystals?: [number, number][]
   biscuits: [number, number][]
 }
@@ -64,7 +70,7 @@ export type EnemyKind =
   | 'shrimp'
   | 'forklift'
   | 'gear'
-  | 'drone'
+  | 'wasp'
   | 'pigeon'
   | 'cone'
   | 'roller'
@@ -72,7 +78,7 @@ export type EnemyKind =
   | 'bat'
   | 'guard'
 export function armored(kind: EnemyKind) {
-  return kind === 'crab' || kind === 'gear' || kind === 'roller'
+  return kind === 'crab' || kind === 'gear' || kind === 'roller' || kind === 'wasp'
 }
 export interface Enemy {
   kind: EnemyKind
@@ -84,8 +90,10 @@ export interface Enemy {
   x: number
   y: number
   dead?: boolean
+  fleeing?: boolean
+  challenge?: Challenge
   blockedAt?: number
-  launched?: { at: number; direction: number }
+  launched?: { at: number; direction: number; fire: boolean }
 }
 interface Shot {
   x: number
@@ -93,6 +101,7 @@ interface Shot {
   vy: number
   direction: number
   age: number
+  fire: boolean
   exposed?: Enemy
   rebound?: { x: number; y: number; time: number }
 }
@@ -370,16 +379,17 @@ export const stages: Stage[] = [
       [1545, -57],
     ],
     crystals: [
+      [112, -30],
       [777, -35],
       [1312, -88],
       [1724, -190],
     ],
     enemies: [
-      ['drone', 338, -88, 24],
+      ['wasp', 343, -45, 11],
       ['gear', 879, 0, 22],
-      ['drone', 1049, -64, 13],
+      ['wasp', 1041, -45, 10],
       ['gear', 1418, -57, 34],
-      ['drone', 1647, -110, 28],
+      ['wasp', 1631, -102, 10],
       ['gear', 2013, -57, 15],
     ],
     biscuits: [
@@ -403,6 +413,7 @@ export const stages: Stage[] = [
     name: 'La Beaujoire',
     end: 2320,
     restart: 915,
+    fireballs: [[1120, -68]],
     platforms: [floor(-20, 2480, 0, 'pitch')],
     enemies: [
       ['defender', 332, 0, 30],
@@ -425,9 +436,9 @@ export const stages: Stage[] = [
       [1550, -110],
       [1750, -96],
       [1790, -110],
+      [1920, -24],
       [2040, -110],
       [2080, -88],
-      [2160, -24],
     ],
   },
   {
@@ -449,7 +460,8 @@ export const stages: Stage[] = [
       ['pigeon', 323, -24, 14],
       ['pigeon', 725, -48, 19],
       ['cone', 1470, 0, 0],
-      ['pigeon', 2018, -14, 26],
+      ['pigeon', 2002, -15, 10],
+      ['pigeon', 2039, -17, 10],
       ['cone', 2545, 0, 0],
       ['pigeon', 2925, -32, 12],
       ['pigeon', 3295, -36, 15],
@@ -558,14 +570,40 @@ export const stages: Stage[] = [
   },
 ]
 export const total = stages.reduce((n, s) => n + s.biscuits.length, 0)
+// The blade sweep is wider than the body. Keep its silhouette and hit area in sync.
+export const rotor = { radius: 28, height: 33, halfThickness: 4 }
+function touchesWasp(dx: number, feet: number) {
+  const head = feet - 30
+  const blades =
+    dx <= rotor.radius + 9 &&
+    feet >= -rotor.height - rotor.halfThickness &&
+    head <= -rotor.height + rotor.halfThickness
+  const body = dx <= 26 && feet >= -24 && head <= -2
+  const shaft = dx <= 11 && feet >= -rotor.height && head <= -22
+  return blades || body || shaft
+}
 function moveEnemy(e: Enemy, t: number) {
+  if (e.kind === 'wasp') {
+    // Patrol through the arc of the spring, then dip into the gap below it.
+    const angle = Math.PI * (t - e.start / 170 + 0.38)
+    e.x = e.start + e.range * Math.sin(angle)
+    e.y = e.homeY - 98 * ((1 - Math.cos(angle)) / 2) ** 3
+    e.facing = Math.cos(angle) < 0 ? -1 : 1
+    return
+  }
+  if (e.fleeing) {
+    e.x += e.facing * 165 * dt
+    e.y -= 290 * dt
+    if (e.y < -480) e.dead = true
+    return
+  }
   const phase = t * 2 + e.start
-  const flight = e.kind === 'gull' || e.kind === 'bat' || e.kind === 'drone' || e.kind === 'pigeon'
+  const flight = e.kind === 'gull' || e.kind === 'bat' || e.kind === 'pigeon'
   const stride = e.kind === 'worm' ? phase * 0.53 : e.kind === 'gear' ? phase * 1.35 : phase
   e.x = e.start + e.range * Math.sin(stride)
   e.facing = Math.cos(stride) < 0 ? -1 : 1
   if (flight) {
-    const dive = e.kind === 'drone' ? 10 : e.kind === 'bat' ? 20 : 15
+    const dive = e.kind === 'bat' ? 20 : 15
     e.y = e.homeY + dive * Math.sin(phase * 1.4)
   } else if (e.kind === 'shrimp') {
     // Swim between the banks. Breach in a short arc, never stop at the surface.
@@ -601,6 +639,12 @@ export class Run {
   kite = 0
   inPort = 0
   bikeDock?: number
+  honkedAt = -Infinity
+  get nearbyDock() {
+    const lane = this.stage.biclown
+    if (!lane || this.support?.type !== 'cycle' || this.wait || this.gameOver) return undefined
+    return [lane.pickup, lane.dropoff].find((x) => Math.abs(this.x - x) <= 52)
+  }
   get onBike() {
     return !!this.stage.biclown && this.bikeDock === undefined
   }
@@ -610,6 +654,9 @@ export class Run {
   checkpoint = false
   goalTime: number | null = null
   goalFrom = { x: 0, y: 0 }
+  fireballs: Item[] = []
+  defenseClock = 0
+  fireReady = false
   shot?: Shot
   private kickRequested = false
   crystals: Item[] = []
@@ -634,7 +681,9 @@ export class Run {
   lastSpring?: { x: number; y: number; time: number }
   private spring = false
   private carrier?: Platform
-  constructor(emit: Notify = () => {}, initialStage = 0) {
+  readonly lineup: number
+  constructor(emit: Notify = () => {}, initialStage = 0, lineup = 0) {
+    this.lineup = lineup
     this.emit = emit
     this.enter(initialStage)
   }
@@ -665,8 +714,12 @@ export class Run {
     this.saltTicks = 0
     this.nextLaunch = 0
     this.shards = []
+    this.honkedAt = -Infinity
     this.bikeDock = this.stage.biclown?.pickup
     this.lastSpring = undefined
+    this.defenseClock = 0
+    this.fireballs = (this.stage.fireballs ?? []).map(([x, y]) => ({ x, y, taken: false }))
+    this.fireReady = false
     this.goalTime = null
     this.shot = undefined
     this.kickRequested = false
@@ -699,7 +752,7 @@ export class Run {
     return this.stage.platforms[0].type === 'pitch'
   }
   isTackling(enemy: Enemy) {
-    return this.onPitch && !enemy.dead && Math.abs(enemy.x - this.x) < 76
+    return !enemy.dead && enemy.challenge?.pose === 'slide'
   }
   action() {
     if (this.wait || this.gameOver || this.finished || this.shower) return
@@ -707,17 +760,26 @@ export class Run {
     if (this.onPitch && !this.shot && this.goalTime === null) this.kickRequested = true
     const lane = this.stage.biclown
     if (!lane) return
-    const dock =
-      this.support?.type === 'cycle'
-        ? [lane.pickup, lane.dropoff].find((x) => Math.abs(this.x - x) <= 52)
-        : undefined
+    const dock = this.nearbyDock
     if (this.onBike) {
-      // Away from a dock, B only rings the bell, including during jumps.
-      if (dock !== undefined) this.bikeDock = dock
-    } else if (dock !== undefined && this.bikeDock === dock) {
+      if (dock !== lane.dropoff) return this.honk()
+      this.bikeDock = dock
+    } else if (dock !== undefined && dock === this.bikeDock) {
       this.bikeDock = undefined
     } else return
     this.emit('bell', this.x, this.y - 32)
+  }
+  private honk() {
+    const x = this.x + this.face * 23,
+      y = this.y - 34
+    this.honkedAt = this.clock
+    this.emit('honk', x, y)
+    // One short pulse from the horn, not a moving shield around the rider.
+    for (const e of this.enemies) {
+      if (e.kind !== 'pigeon' || e.dead || e.fleeing || Math.hypot(e.x - x, e.y - 12 - y) > 96) continue
+      e.fleeing = true
+      e.facing = e.x < x ? -1 : 1
+    }
   }
   private launchShard() {
     if (this.clock < this.nextLaunch) return
@@ -762,7 +824,11 @@ export class Run {
     }
   }
   private scoreGoal(x: number, y: number) {
+    if (this.shot?.fire) this.emit('blast', this.goalX + 18, -26)
+    this.fireReady = false
     this.goalTime = this.clock
+    this.vx = 0
+    this.face = 1
     this.goalFrom = { x, y }
     this.shot = undefined
     this.emit('goal', this.goalX + 20, -29)
@@ -778,50 +844,67 @@ export class Run {
       this.shot = {
         x: footX,
         y: footY,
+        fire: this.fireReady,
         vy: this.support ? -110 : 60,
         direction: this.face,
         age: 0,
-        exposed: this.enemies.find((e) => this.isTackling(e)),
+        exposed: this.enemies.find(
+          (e) => this.isTackling(e) && Math.abs(e.x - this.x) < 145 && (e.x - this.x) * this.face > 0,
+        ),
       }
-      this.emit('kick', footX, footY)
+      this.fireReady = false
+      this.emit(this.shot.fire ? 'fireKick' : 'kick', footX, footY)
     }
     const ball = this.shot
     if (!ball) {
-      if (this.x > this.goalX - 90) this.scoreGoal(footX, footY)
+      if (footX >= this.goalX && footY >= -61) this.scoreGoal(footX, footY)
       return
     }
     ball.age += dt
     if (ball.rebound) {
       const { x, y, time } = ball.rebound
-      const p = Math.min(1, (ball.age - time) / 0.32)
+      const p = Math.min(1, (ball.age - time) / (ball.fire ? 0.68 : 0.32))
       ball.x = x + (footX - x) * p
       ball.y = y + (footY - y) * p - 45 * Math.sin(p * Math.PI)
       if (p === 1) this.shot = undefined
       return
     }
     ball.x += ball.direction * 600 * dt
-    ball.vy += 1250 * dt
-    ball.y += ball.vy * dt
-    if (ball.y >= -10) {
-      ball.y = -10
-      ball.vy = -Math.min(105, ball.vy * 0.65)
+    if (ball.fire) {
+      // A volley dives to grass level, then ploughs straight through the line.
+      ball.y += Math.max(-480 * dt, Math.min(480 * dt, -18 - ball.y))
+    } else {
+      ball.vy += 1250 * dt
+      ball.y += ball.vy * dt
+      if (ball.y >= -10) {
+        ball.y = -10
+        ball.vy = -Math.min(105, ball.vy * 0.65)
+      }
     }
     if (ball.direction > 0 && ball.x >= this.goalX && ball.y >= -61) {
       this.scoreGoal(ball.x, ball.y)
       return
     }
     const hit = this.enemies.find(
-      (e) => !e.dead && Math.abs(e.x - ball.x) < 23 && Math.abs(e.y - 14 - ball.y) < 22,
+      (e) =>
+        !e.dead &&
+        Math.abs(e.x - ball.x) < (ball.fire ? 32 : 23) &&
+        Math.abs(e.y - 14 - ball.y) < (ball.fire ? 36 : 22),
     )
-    if (hit && hit === ball.exposed) {
+    if (hit && (ball.fire || hit === ball.exposed)) {
       hit.dead = true
-      hit.launched = { at: this.clock, direction: ball.direction }
-      this.emit('tackle', hit.x, hit.y - 16)
+      hit.launched = { at: this.clock, direction: ball.direction, fire: ball.fire }
+      this.emit(ball.fire ? 'blast' : 'tackle', hit.x, hit.y - 16)
     } else if (hit) {
       hit.blockedAt = this.clock
       this.emit('block', ball.x, ball.y)
     }
-    if (hit || ball.age >= 0.48 || ball.x <= 10 || ball.x >= this.goalX + 50) {
+    if (
+      (hit && !ball.fire) ||
+      ball.age >= (ball.fire ? 1.4 : 0.48) ||
+      ball.x <= 10 ||
+      ball.x >= this.goalX + 50
+    ) {
       ball.rebound = { x: ball.x, y: ball.y, time: ball.age }
     }
   }
@@ -831,11 +914,12 @@ export class Run {
   get remaining() {
     return this.items.filter((item) => !item.taken).length
   }
-  private collect(items: Item[], kind: 'crystal' | 'biscuit') {
+  private collect(items: Item[], kind: 'crystal' | 'biscuit' | 'ignite') {
     for (const item of items) {
       if (item.taken || Math.abs(item.x - this.x) >= 19 || Math.abs(item.y - this.y + 15) >= 24) continue
       item.taken = true
       if (kind === 'crystal') this.saltTicks = saltDurationTicks
+      else if (kind === 'ignite') this.fireReady = true
       else this.score++
       this.emit(kind, item.x, item.y)
     }
@@ -878,6 +962,17 @@ export class Run {
   }
   tick(axis: number, held: boolean) {
     if (this.finished || this.gameOver) return
+    if (this.goalTime !== null) {
+      this.clock += dt
+      // A volley can score in midair. Finish the landing before leaving the pitch.
+      if (!this.support) {
+        this.vy += 860 * dt
+        this.y = Math.min(0, this.y + this.vy * dt)
+        if (this.y === 0) this.support = this.platforms[0]
+      }
+      if (this.clock - this.goalTime >= 2.4) this.enter(this.index + 1)
+      return
+    }
     if (this.inPort > 0) {
       this.inPort += dt
       if (this.inPort >= 3) this.enter(this.index + 1)
@@ -901,6 +996,13 @@ export class Run {
       if (!this.wait && this.lives) this.spawn()
       return
     }
+    // Hold the strike while the camera follows the fireball. No blind running
+    // past biscuits (or into a defender) while the player is off screen.
+    if (this.shot?.fire) {
+      this.advanceBall()
+      return
+    }
+    if (this.onPitch) this.defenseClock += dt
     const oldY = this.y
     this.movePlatforms(axis)
     if (axis) this.face = axis
@@ -958,6 +1060,7 @@ export class Run {
     }
     this.collect(this.crystals, 'crystal')
     this.collect(this.items, 'biscuit')
+    this.collect(this.fireballs, 'ignite')
     if (
       this.y > 52 ||
       (this.stage.waves &&
@@ -966,15 +1069,35 @@ export class Run {
       this.fall()
       return
     }
-    for (const e of this.enemies) {
-      if (!e.dead) moveEnemy(e, this.clock)
+    for (const [index, e] of this.enemies.entries()) {
+      if (e.dead) continue
+      if (e.kind === 'defender') defend(e, index, this)
+      else moveEnemy(e, this.clock)
     }
     // Resolve a last-moment shot before checking the sliding tackle.
-    if (this.onPitch) this.advanceBall()
+    if (this.onPitch) {
+      this.advanceBall()
+      if (this.goalTime !== null) return
+    }
     this.advanceShards()
     for (const e of this.enemies) {
-      if (e.dead) continue
-      const height = e.kind === 'fish' ? 30 : armored(e.kind) ? 31 : 20
+      if (e.dead || e.fleeing) continue
+      if (e.kind === 'wasp') {
+        if (touchesWasp(Math.abs(this.x - e.x), this.y - e.y)) {
+          this.fall()
+          return
+        }
+        continue
+      }
+      const height = this.onPitch
+        ? this.isTackling(e)
+          ? 31
+          : 40
+        : e.kind === 'fish'
+          ? 30
+          : armored(e.kind)
+            ? 31
+            : 20
       if (e.kind === 'fish' && e.y - height >= channelY) continue
       if (
         Math.abs(this.x - e.x) > (this.onBike ? 26 : 19) ||
@@ -992,7 +1115,7 @@ export class Run {
         return
       }
     }
-    if (this.x >= this.stage.end && this.support) {
+    if (!this.onPitch && this.x >= this.stage.end && this.support) {
       if (this.index === stages.length - 1) {
         this.face = 1
         this.finished = true

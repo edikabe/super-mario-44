@@ -32,15 +32,32 @@ export function stagePicker(launch: (index: number) => Run, resetInput: () => vo
     url.searchParams.set('debug', String(index + 1))
     history.replaceState(null, '', url)
     const run = launch(index)
+    if (run.onPitch && ending === 'feu') {
+      run.checkpoint = true
+      run.clock = 5
+      run.x = run.fireballs[0].x - 48
+      for (const defender of run.enemies) if (defender.start < run.fireballs[0].x) defender.dead = true
+    }
+    if (run.onPitch && ending === 'but') {
+      run.clock = 5
+      run.checkpoint = true
+      run.x = run.goalX - 135
+      for (const defender of run.enemies) defender.dead = true
+    }
     if (run.stage.place === 'baule' && ending === 'sel') {
       run.clock = 5
       run.x = 766
       run.support = run.platforms.find((p) => p.x <= run.x && run.x < p.x + p.w)
     }
-    if (run.stage.biclown && ending === 'biclown') {
+    if (run.stage.biclown && (ending === 'biclown' || ending === 'pouet')) {
       run.checkpoint = true
       run.clock = 4
       run.spawn()
+      if (ending === 'pouet') {
+        run.x = 1940
+        run.support = run.platforms.find((p) => p.x <= run.x && p.x + p.w >= run.x)
+        run.bikeDock = undefined
+      }
     }
     if (run.stage.place === 'nazaire' && ending === 'port') {
       run.checkpoint = true

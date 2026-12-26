@@ -110,9 +110,13 @@ function pauseControls() {
   const action = run.saltPower
     ? 'Lancer le sel'
     : run.onPitch
-      ? 'Tirer'
+      ? run.fireReady
+        ? 'Tir de feu'
+        : 'Tirer'
       : run.stage.biclown
-        ? 'Biclown'
+        ? run.onBike && run.nearbyDock !== run.stage.biclown.dropoff
+          ? 'Klaxonner'
+          : 'Biclown'
         : 'Action'
   const rows = [
     ['Se déplacer', pad ? 'Stick / croix' : touch ? '← →' : 'Q D / ← →'],
@@ -129,6 +133,10 @@ function pauseControls() {
     controls.append(term, value)
   }
 }
+function updateTouch() {
+  $('#touch').hidden =
+    !touch || mode !== 'playing' || usingPad || run.finished || !!run.inPort || run.goalTime !== null
+}
 function show(next: Mode) {
   mode = next
   resetInput()
@@ -136,7 +144,7 @@ function show(next: Mode) {
   $('#title').hidden = mode !== 'menu'
   $('#hud').hidden = $('#pause').hidden = mode !== 'playing'
   $('#overlay').hidden = mode === 'menu' || mode === 'playing'
-  $('#touch').hidden = !touch || mode !== 'playing' || usingPad || !!run?.finished || !!run?.inPort
+  updateTouch()
   $('#padHint').hidden = !padId || mode !== 'menu'
   selectHome(false)
   $('#help').hidden = true
@@ -159,10 +167,13 @@ function show(next: Mode) {
       : run.stage.name
   }
 }
-function burst(x: number, y: number, n: number, ice = false) {
-  const colors = ice
-    ? ['#27eaff', '#f8ffff', '#99faff', '#519aff']
-    : ['#fff8e6', '#ffe043', '#ff7437', '#62fed0']
+function burst(x: number, y: number, n: number, palette: 'ice' | 'fire' | 'normal' = 'normal') {
+  const colors =
+    palette === 'fire'
+      ? ['#fff9b0', '#ffcf22', '#ff7620', '#ff361f']
+      : palette === 'ice'
+        ? ['#27eaff', '#f8ffff', '#99faff', '#519aff']
+        : ['#fff8e6', '#ffe043', '#ff7437', '#62fed0']
   for (let i = 0; i < n; i++)
     effects.push({
       x,
@@ -181,19 +192,22 @@ function event(name: GameEvent, x = 0, y = 0) {
     effects = []
     return
   }
-  if (name === 'horn') {
+  if (name === 'horn' || name === 'goal') {
     resetInput()
     $('#touch').hidden = true
-    return
+    if (name === 'horn') return
   }
+  if (name === 'honk') return
   if (name === 'biscuit') updateCount()
   if (name === 'fall') updateLives()
   if (name === 'win') {
     resetInput()
     $('#hud').hidden = $('#pause').hidden = $('#touch').hidden = true
   }
+  if (name === 'blast' || name === 'ignite' || name === 'fireKick')
+    return burst(x, y, name === 'blast' ? 32 : 14, 'fire')
   if (name === 'crystal' || name === 'shatter' || name === 'launch')
-    return burst(x, y, name === 'shatter' ? 28 : name === 'launch' ? 4 : 12, true)
+    return burst(x, y, name === 'shatter' ? 28 : name === 'launch' ? 4 : 12, 'ice')
   burst(x, y, name === 'jump' ? 3 : name === 'goal' || name === 'win' ? 76 : 12)
 }
 const lifeBar = $('#lives')
@@ -227,13 +241,13 @@ function scene() {
   resize()
   updateLives()
   updateCount()
-  $('#touch').hidden = !touch || usingPad
+  updateTouch()
   updateControlsHint()
 }
 function start(initialStage = 0) {
   if (!portrait.matches) unlock()
   arrival = 0
-  run = new Run(event, initialStage)
+  run = new Run(event, initialStage, Math.floor(Math.random() * 12))
   show('playing')
   scene()
   return run
@@ -346,7 +360,7 @@ window.addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'touch' && !touch) {
     touch = true
     $('main').classList.add('touch')
-    $('#touch').hidden = mode !== 'playing' || run.finished || !!run.inPort
+    updateTouch()
     if (mode === 'playing') updateControlsHint()
     resize()
   }
@@ -367,8 +381,6 @@ function updateControlsHint() {
   if ((!pad && touch) || run.clock > 5) return
   if (run.onPitch) {
     hint.textContent = `${pad?.action ?? 'X / S / ↓'} · Tirer`
-  } else if (run.stage.biclown) {
-    hint.textContent = `${pad?.action ?? 'X / S / ↓'} · Biclown`
   } else if (run.index === 0) {
     if (pad) hint.textContent = `Stick / croix · ${pad.jump} saut · ${pad.start} pause`
     else
@@ -381,7 +393,7 @@ function setInput(gamepad: boolean) {
   if (usingPad === gamepad) return
   usingPad = gamepad
   thumbs.reset()
-  $('#touch').hidden = !touch || mode !== 'playing' || usingPad || !!run?.finished || !!run?.inPort
+  updateTouch()
   if (mode === 'playing') {
     updateControlsHint()
   } else {
@@ -454,6 +466,10 @@ function endSequence(delta: number) {
     element.hidden = i !== card
   })
 }
+function bikeKey() {
+  if (usingPad && padId) return labels(padId).actionIcon
+  return touch ? 'B' : 'X'
+}
 function frame(ms: number) {
   const delta = Math.min(0.06, (ms - last) / 1000)
   last = ms
@@ -473,7 +489,7 @@ function frame(ms: number) {
   )
   if (picker?.open) {
     if (mode === 'menu') menu(time)
-    else draw(time, effects, arrival)
+    else draw(time, effects, arrival, run.stage.biclown ? bikeKey() : undefined)
     requestAnimationFrame(frame)
     return
   }
@@ -504,7 +520,7 @@ function frame(ms: number) {
       if (run.gameOver) show('lost')
       if (run.finished) endSequence(delta)
     }
-    draw(time, effects, arrival)
+    draw(time, effects, arrival, run.stage.biclown ? bikeKey() : undefined)
   }
   requestAnimationFrame(frame)
 }

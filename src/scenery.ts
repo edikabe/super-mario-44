@@ -308,56 +308,6 @@ function street(w: number, h: number, y: number) {
     r(0, -97, w, 1, ink)
   })
 }
-function stadium(w: number, h: number, y: number) {
-  const rand = rng(194)
-  r(0, 0, w, h, gradient(0, y, '#5676d9', '#ff9b7a', '#ffd882'))
-  cloud(249, y - 156, 80, 11)
-  cloud(711, y - 128, 84, 66)
-  at(0, y, () => {
-    for (let i = 48; i < w; i += 334) {
-      r(i, -174, 6, 98, ink)
-      r(i - 28, -190, 62, 23, ink)
-      for (let j = -25; j < 32; j += 8) for (let k = -187; k < -168; k += 7) r(i + j, k, 7, 5, '#ffffcc')
-      dot(i, -180, 42, '#fffada22')
-    }
-    r(0, -116, w, 115, '#124757')
-    r(0, -124, w, 10, '#207c69')
-    r(0, -125, w, 3, '#f5f69a')
-    for (let k = 0; k < 8; k++) {
-      for (let i = rand(7); i < w; i += 8) {
-        const j = -104 + k * 11 + rand(4),
-          col = ['#fff5ba', '#ffc344', '#ffed35', '#14965c', '#fae024'][rand(5)]
-        r(i, j, 7, 7, col)
-        r(i + 1, j - 4, 5, 5, ['#cb7551', '#834638', '#ffba7d'][rand(3)])
-        r(i + 1, j - 5, 5, 2, ink)
-        if (!rand(5)) {
-          r(i - 1, j - 4, 1, 7, col)
-          r(i + 7, j - 4, 1, 7, col)
-        }
-      }
-    }
-    for (let i = 0; i < w; i += 225) {
-      r(i, -79, 163, 24, '#0e644e')
-      r(i, -79, 163, 2, '#ffef49')
-      r(i, -57, 163, 2, '#ffef49')
-      text(i % 2 ? 'ICI C’EST NANTES' : 'ALLEZ LES CANARIS', i + 81, -66, 18, '#ffed3f')
-    }
-    r(0, -116, w, 98, '#18475858')
-    // Leave a clear band behind the players so their kits read against the crowd.
-    r(0, -46, w, 40, '#123555')
-    r(0, -45, w, 3, '#4e8192')
-    r(0, -42, w, 2, '#172643')
-    r(0, -37, w, 23, '#146568')
-    for (let i = 0; i < w; i += 86) {
-      for (let j = 0; j < 3; j++)
-        poly('#187672', i + j * 10, -15, i + j * 10 + 13, -36, i + j * 10 + 18, -36, i + j * 10 + 5, -15)
-      r(i + 60, -38, 2, 26, '#12485a')
-    }
-    r(0, -11, w, 11, '#329545')
-    r(0, -11, w, 2, '#cff27b')
-    r(0, 0, w, 80, '#64b53f')
-  })
-}
 function factory(w: number, h: number, y: number) {
   r(0, 0, w, h, gradient(0, y, '#3a2951', '#a74750', '#e26b45'))
   at(0, y, () => {
@@ -514,12 +464,12 @@ function loire(w: number, h: number, y: number, night: boolean) {
   })
 }
 export function backdrop(
-  place: 'commerce' | 'beaujoire' | 'lu' | 'navibus' | 'machines',
+  place: 'commerce' | 'lu' | 'navibus' | 'machines',
   w: number,
   h: number,
   base: number,
 ) {
-  const make = { commerce: street, beaujoire: stadium, lu: factory, navibus: loire, machines: loire }[place]
+  const make = { commerce: street, lu: factory, navibus: loire, machines: loire }[place]
   const river = place === 'machines' || place === 'navibus'
   const width = w + (place === 'commerce' ? 1340 : 1024)
   const scene = layer(width, h, () =>

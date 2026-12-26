@@ -1,4 +1,4 @@
-import { cycleLane, cyclist, stations } from './biclown.ts'
+import { bikeHint, cycleLane, cyclist, stations } from './biclown.ts'
 import { drawEnemy } from './enemies.ts'
 import { channelY, type Place, type Platform, type Run } from './game.ts'
 export interface Particle {
@@ -13,7 +13,9 @@ import { rect as r, oval, poly, dot, line, at, layer, white, ink, text, round, r
 import { player, biscuit, ground, flowers, sign, fence, sparkle } from './art.ts'
 import { backdrop } from './scenery.ts'
 import { elephant } from './elephant.ts'
-import { defenders } from './football.ts'
+import { stadium } from './stadium.ts'
+import { celebrateGoal } from './kop.ts'
+import { defenders, football } from './football.ts'
 import { marsh, marshBank, saltMound } from './marsh.ts'
 import { bay, sand, kite } from './beach.ts'
 import { estuary, dock } from './nazaire.ts'
@@ -207,31 +209,7 @@ function pitch(run: Run) {
   r(goal - 3, -67, 5, 67, white)
   r(goal - 3, -69, 65, 5, white)
   r(goal + 59, -69, 3, 69, white)
-  const ball = run.shot
-  let x = run.x + run.face * 20,
-    y = run.y - 10 - 4 * Math.abs(Math.sin(run.x / 11))
-  if (run.goalTime !== null) {
-    text('BUUUUT !', goal + 1, -97, 28, '#fffd80')
-    const p = Math.min((run.clock - run.goalTime) * 3, 1)
-    x = run.goalFrom.x + (goal + 44 - run.goalFrom.x) * p
-    y = run.goalFrom.y * (1 - p) - 10 * p - 30 * Math.sin(p * Math.PI)
-  } else if (ball) {
-    x = ball.x
-    y = ball.y
-    oval(x, 1, 9, 2, '#17284466')
-    if (!ball.rebound) {
-      for (const side of [-1, 1])
-        line(x - 9 * ball.direction, y + side * 5, x - 27 * ball.direction, y + side * 5, '#ffec50', 2)
-      line(x, y, x - 37 * ball.direction, y, white, 2)
-    }
-  }
-  dot(x, y, 10, ink)
-  dot(x, y, 8, white)
-  dot(x, y, 3, ink)
-  for (let i = 0; i < 5; i++) {
-    const a = i * 1.257 + x / 9
-    dot(x + 7 * Math.cos(a), y + 7 * Math.sin(a), 2, ink)
-  }
+  football(run)
 }
 function flag(active: boolean) {
   r(-2, -49, 4, 49, ink)
@@ -256,7 +234,9 @@ export function world(run: Run, w: number, h: number, base: number) {
             ? brevin(w, h, base)
             : i === 'castle'
               ? nightSky(w, h, base)
-              : backdrop(i, w, h, base)
+              : i === 'beaujoire'
+                ? stadium(run, w, h, base, width - w)
+                : backdrop(i, w, h, base)
   const floor = layer(width, h - base + 224, () => {
     for (const p of run.platforms)
       at(p.x, p.y + 224, () => {
@@ -270,12 +250,17 @@ export function world(run: Run, w: number, h: number, base: number) {
       })
     if (!panorama && !run.onPitch && i !== 'nazaire') sign(run.stage.end - 16, 224)
   })
-  return (t: number, effects: Particle[], arrival = 0) => {
+  return (t: number, effects: Particle[], arrival = 0, actionKey = 'X') => {
+    let focus = run.x - w * 0.32
+    if (run.shot?.fire) {
+      const x = run.shot.x
+      focus = Math.max(x - w * 0.61, Math.min(focus, x - w * 0.28))
+    } else if (run.goalTime !== null) focus = width - w
     const cam = round(
       Math.max(
         0,
         Math.min(
-          run.x - w * 0.32 + (panorama ? Math.max(0, run.x - run.stage.end + 165) * 0.62 : 0),
+          focus + (panorama ? Math.max(0, run.x - run.stage.end + 165) * 0.62 : 0),
           i === 'castle' ? run.stage.end - w / 2 + 26 : width - w,
         ),
       ),
@@ -334,7 +319,7 @@ export function world(run: Run, w: number, h: number, base: number) {
           feetY,
           run.face,
           t,
-          run.shot && run.shot.age < 0.15
+          run.shot && (run.shot.fire || run.shot.age < 0.15)
             ? 'kick'
             : !run.support
               ? 'air'
@@ -344,8 +329,10 @@ export function world(run: Run, w: number, h: number, base: number) {
           2,
           i,
         )
+      if (run.stage.biclown) bikeHint(run, actionKey)
       if (!run.wait && !run.gameOver && (run.saltPower || run.shards.length)) saltEffect(run, t)
       for (const e of effects) sparkle(e.x, e.y, Math.ceil(e.life * 4), e.color)
     })
+    if (run.goalTime !== null) celebrateGoal(w, h, run.clock - run.goalTime)
   }
 }

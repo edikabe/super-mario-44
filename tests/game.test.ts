@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { channelY, dt, Run, stages, total, type GameEvent } from '../src/game.ts'
+import { channelY, dt, Run, stages, total, rotor, type GameEvent } from '../src/game.ts'
 
 function traverse(useCrystals: boolean) {
   // Horizontal positions at which to press jump, not teleports.
@@ -58,10 +58,10 @@ function traverse(useCrystals: boolean) {
 test('all ten scenes and 132 biscuits are reachable without using any crystal', () => {
   assert.ok(!traverse(false).includes('shatter'))
 })
-test('all fourteen spiked enemies and 132 biscuits are reachable in the same run', () => {
+test('all seventeen armored enemies and 132 biscuits are reachable in the same run', () => {
   const events = traverse(true)
-  assert.equal(events.filter((e) => e === 'crystal').length, 11)
-  assert.equal(events.filter((e) => e === 'shatter').length, 14)
+  assert.equal(events.filter((e) => e === 'crystal').length, 12)
+  assert.equal(events.filter((e) => e === 'shatter').length, 17)
 })
 
 test('a collision with the first sand worm preserves biscuits and cannot duplicate them', () => {
@@ -105,23 +105,138 @@ test('a held jump goes higher than a tap', () => {
   assert.ok(height(false) < 30)
 })
 
-test('close shots clear all eight defenders without jumping and score only once', () => {
-  const events: GameEvent[] = []
-  const game = new Run(
-    (e) => events.push(e),
-    stages.findIndex((s) => s.place === 'beaujoire'),
-  )
-  for (let i = 0; i < 15 / dt && game.onPitch; i++) {
-    if (game.enemies.some((e) => !e.dead && e.x > game.x && e.x - game.x < 55) || game.x > game.goalX - 160)
-      game.action()
-    game.tick(1, false)
+const beaujoire = stages.findIndex((s) => s.place === 'beaujoire')
+
+test('every lineup can be beaten by reading the slides, not by kicking at a fixed distance', () => {
+  for (let lineup = 0; lineup < 12; lineup++) {
+    for (const timed of [false, true]) {
+      const events: GameEvent[] = []
+      const game = new Run((e) => events.push(e), beaujoire, lineup)
+      let seen = 0
+      for (let i = 0; i < 16 / dt && game.onPitch && !game.falls; i++) {
+        const e = game.enemies.find((e) => !e.dead && e.x > game.x)
+        seen = e && game.isTackling(e) ? seen + 1 : 0
+        if (e ? (timed ? seen === 14 : e.x - game.x < 55) : game.x > game.goalX - 160) game.action()
+        game.tick(1, false)
+      }
+      if (!timed) {
+        assert.ok(events.includes('block'))
+        assert.equal(game.falls, 1)
+        continue
+      }
+      assert.equal(game.falls, 0)
+      assert.equal(game.stage.place, 'commerce')
+      assert.equal(events.filter((e) => e === 'kick').length, 9)
+      assert.equal(events.filter((e) => e === 'tackle').length, 8)
+      assert.equal(events.filter((e) => e === 'goal').length, 1)
+      assert.equal(game.shot, undefined)
+    }
   }
-  assert.equal(game.falls, 0)
+})
+
+test('a standing defender contests a high ball, then lands instead of hopping repeatedly', () => {
+  const game = new Run(undefined, beaujoire, 1)
+  const defender = game.enemies[0]
+  game.x = defender.start - 95
+  game.jump()
+  let peak = 0
+  for (let i = 0; i < 1 / dt; i++) {
+    game.tick(0, true)
+    peak = Math.min(peak, defender.y)
+    if (defender.y < 0) assert.ok(!game.isTackling(defender))
+  }
+  assert.ok(peak < -20)
+  assert.equal(defender.y, 0)
+})
+
+test('a goal celebrates once then switches to Commerce without walking into the net', () => {
+  const events: GameEvent[] = []
+  const game = new Run((e) => events.push(e), beaujoire)
+  game.x = game.goalX - 135
+  const x = game.x
+  game.action()
+  for (let i = 0; i < 0.6 / dt; i++) game.tick(0, false)
+  assert.notEqual(game.goalTime, null)
+  assert.equal(game.x, x)
+  for (let i = 0; i < 1.6 / dt; i++) {
+    game.action()
+    game.jump()
+    game.tick(-1, true)
+  }
+  assert.equal(game.x, x)
+  assert.ok(game.onPitch)
+  for (let i = 0; i < 1 / dt; i++) game.tick(0, false)
   assert.equal(game.stage.place, 'commerce')
-  assert.equal(events.filter((e) => e === 'kick').length, 9)
-  assert.equal(events.filter((e) => e === 'tackle').length, 8)
+  assert.equal(game.goalTime, null)
+  assert.equal(game.x, 76)
   assert.equal(events.filter((e) => e === 'goal').length, 1)
-  assert.equal(game.shot, undefined)
+})
+
+test('a wasp rotor hits beyond the hull, cannot be stomped, and leaves room above', () => {
+  for (const offset of [0, rotor.radius + 4, rotor.radius + 13]) {
+    const game = new Run(
+      undefined,
+      stages.findIndex((s) => s.place === 'machines'),
+    )
+    const wasp = game.enemies[0]
+    game.tick(0, false)
+    game.support = undefined
+    game.x = wasp.x + offset
+    game.y = wasp.y - rotor.height - rotor.halfThickness - 6
+    game.vy = 160
+    game.tick(0, false)
+    assert.equal(game.falls, 0)
+    game.y = wasp.y - rotor.height - 1
+    game.tick(0, false)
+    assert.equal(game.falls, offset > rotor.radius + 9 ? 0 : 1)
+    assert.ok(!wasp.dead)
+  }
+})
+
+test('one airborne pickup powers one penetrating shot, leaving all 13 biscuits reachable', () => {
+  const events: GameEvent[] = []
+  const game = new Run((e) => events.push(e), beaujoire)
+  const jumps = [239, 476, 727, 967, 1215, 1457, 1697, 1947]
+  for (let i = 0; i < 20 / dt && game.onPitch; i++) {
+    if (game.x >= jumps[0]) {
+      game.jump()
+      jumps.shift()
+    }
+    if (game.x >= 1190 && game.fireReady) game.action()
+    if (game.shot?.fire) game.action()
+    game.tick(1, true)
+  }
+  assert.equal(game.stage.place, 'commerce')
+  assert.equal(game.score, 13)
+  assert.equal(game.falls, 0)
+  assert.equal(game.fireReady, false)
+  assert.equal(game.fireballs.length, 0)
+  assert.equal(events.filter((e) => e === 'ignite').length, 1)
+  assert.equal(events.filter((e) => e === 'fireKick').length, 1)
+  assert.equal(events.filter((e) => e === 'blast').length, 4)
+  assert.ok(!events.includes('block') && !events.includes('kick'))
+})
+
+test('a fall clears the fire charge and restores its pickup; a saved shot can score', () => {
+  const events: GameEvent[] = []
+  const game = new Run((e) => events.push(e), beaujoire)
+  game.checkpoint = true
+  game.x = game.fireballs[0].x
+  game.jump()
+  for (let i = 0; i < 1 / dt; i++) game.tick(0, true)
+  assert.ok(game.fireReady)
+  game.fall()
+  for (let i = 0; i < 1 / dt; i++) game.tick(0, false)
+  assert.ok(!game.fireReady && !game.fireballs[0].taken)
+  game.x = game.fireballs[0].x
+  game.jump()
+  for (let i = 0; i < 1 / dt; i++) game.tick(0, true)
+  game.x = game.goalX - 370
+  game.action()
+  for (let i = 0; i < 1 / dt; i++) game.tick(0, false)
+  assert.equal(events.filter((e) => e === 'blast').length, 2)
+  assert.equal(events.filter((e) => e === 'goal').length, 1)
+  assert.equal(game.fireReady, false)
 })
 
 test('a distant defender blocks the ball and stays up after it returns', () => {
@@ -329,7 +444,7 @@ test('Saint-Nazaire arrival holds on the quay and sounds the liner horn once bef
   )
 })
 
-test('Biclown stays parked until action, rings on the move and resets after a fall', () => {
+test('Biclown stays parked until action, honks on the move and resets after a fall', () => {
   const events: GameEvent[] = []
   const game = new Run(
     (e) => events.push(e),
@@ -353,7 +468,8 @@ test('Biclown stays parked until action, rings on the move and resets after a fa
   assert.ok(game.onBike)
   game.action()
   assert.equal(game.bikeDock, dropoff)
-  assert.equal(events.filter((e) => e === 'bell').length, 3)
+  assert.equal(events.filter((e) => e === 'bell').length, 2)
+  assert.equal(events.filter((e) => e === 'honk').length, 1)
   game.action()
   assert.ok(game.onBike)
   game.fall()
@@ -361,6 +477,40 @@ test('Biclown stays parked until action, rings on the move and resets after a fa
   for (let n = 0; n < 1 / dt; n++) game.tick(0, false)
   assert.equal(game.x, game.stage.restart)
   assert.equal(game.bikeDock, pickup)
+})
+
+test('the Biclown horn scares only pigeons within 96 px of the horn at that instant', () => {
+  const game = new Run(
+    undefined,
+    stages.findIndex((s) => s.place === 'commerce'),
+  )
+  const lane = game.stage.biclown!
+  game.checkpoint = true
+  game.spawn()
+  assert.equal(game.nearbyDock, undefined)
+  game.x = lane.pickup - 52
+  assert.equal(game.nearbyDock, lane.pickup)
+  game.action()
+  game.action()
+  assert.ok(game.onBike)
+  game.x = 1940
+  game.tick(0, false)
+  const [near, far, high] = game.enemies.filter((e) => e.kind === 'pigeon' && Math.abs(e.x - game.x) > 200)
+  const cone = game.enemies.find((e) => e.kind === 'cone')!
+  near.x = game.x + 23 + 96
+  far.x = near.x + 1
+  high.x = cone.x = game.x + 50
+  near.y = far.y = -22
+  high.y = -120
+  game.action()
+  assert.ok(near.fleeing && !far.fleeing && !high.fleeing && !cone.fleeing)
+  assert.ok(game.enemies.filter((e) => e.start >= 2000 && e.start <= 2050).every((e) => e.fleeing))
+  const y = near.y
+  for (let i = 0; i < 0.3 / dt; i++) game.tick(1, false)
+  assert.ok(near.y < y - 60)
+  assert.equal(game.falls, 0)
+  game.spawn()
+  assert.ok(game.enemies.every((e) => !e.fleeing))
 })
 
 test('three lives per stage, final fall freezes the run, retry resets only the current stage', () => {

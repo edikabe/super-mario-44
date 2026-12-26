@@ -28,10 +28,10 @@ export function readPad(pad: Pad) {
 }
 export function labels(id: string) {
   if (/dualsense|dualshock|playstation|054c|sony/i.test(id))
-    return { jump: '✕', action: '○ / □', start: 'Options' }
-  if (nintendo.test(id)) return { jump: 'A', action: 'B / Y', start: '+' }
-  if (/xbox|xinput|045e/i.test(id)) return { jump: 'A', action: 'B / X', start: 'Menu' }
-  return { jump: 'Bouton 1', action: 'Bouton 2 / 3', start: 'Start' }
+    return { jump: '✕', action: '○ / □', actionIcon: '○', start: 'Options' }
+  if (nintendo.test(id)) return { jump: 'A', action: 'B / Y', actionIcon: 'B', start: '+' }
+  if (/xbox|xinput|045e/i.test(id)) return { jump: 'A', action: 'B / X', actionIcon: 'B', start: 'Menu' }
+  return { jump: 'Bouton 1', action: 'Bouton 2 / 3', actionIcon: '2', start: 'Start' }
 }
 
 const neutral = {
