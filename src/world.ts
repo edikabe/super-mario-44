@@ -108,11 +108,12 @@ function saltEffect(run: Run) {
       () => {
         // Echo each grain's actual trajectory, including in a leftward volley.
         const slope = vy / Math.abs(vx)
-        for (let d = 4; d <= (center ? 16 : 10) && d <= ticks * 4; d += 4)
-          r(-d, -d * slope, 3, 2, d <= 4 ? '#93fbff' : '#8defff91')
-        dot(0, 0, center ? 4 : 3, ink)
-        dot(0, 0, center ? 3 : 2, '#3edbff')
-        r(-1, -1, center ? 4 : 3, 2, '#ffffff')
+        for (let d = 4; d <= (center ? 12 : 8) && d <= ticks * 4; d += 4)
+          r(-d, -d * slope, 2, 1, d === 4 ? '#93fbff' : '#8defff91')
+        const radius = center ? 3 : 2
+        dot(0, 0, radius, ink)
+        dot(0, 0, radius - 1, '#3edbff')
+        r(-1, -1, radius, 2, '#ffffff')
         if (center && ticks < 6) sparkle(-ticks * 4, 0, 9 - ticks)
       },
       Math.sign(vx),
