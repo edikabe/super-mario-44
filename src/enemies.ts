@@ -1,5 +1,5 @@
 import { rect as r, dot, oval, poly, line, at, ink, white, round, scaledSprite } from './pixels.ts'
-import { channelY, type Enemy } from './game.ts'
+import { armored, channelY, type Enemy } from './game.ts'
 
 function crabOrRoller(roller: boolean, t: number) {
   const f = round(Math.sin(t * 12) * 2)
@@ -109,16 +109,40 @@ function machine(kind: 'gear' | 'forklift', t: number) {
   r(-3, -16, 6, 6, ink)
   r(-1, -15, 3, 3, '#65ebdb')
 }
+// A striped perch: notched tail, spiny dorsal, silver belly and vermilion fins.
 function fish(t: number) {
-  const tail = round(Math.sin(t * 12) * 3)
-  poly(ink, -6, -10, -16, -17 + tail, -16, -2 + tail, -6, -6)
-  oval(0, -10, 12, 9, ink)
-  oval(0, -10, 10, 7, '#167abc')
-  r(-3, -6, 9, 2, white)
-  eye(4, -15)
-  poly(ink, -4, -16, 0, -23, 4, -16)
-  r(-2, -13, 2, 7, '#66e5ff')
-  r(10, -9, 4, 3, '#ffae43')
+  const beat = round(3 * Math.sin(t * 15))
+  const fin = '#ff6039',
+    gold = '#ffb338'
+  poly(ink, -10, -3, -22, -12 + beat, -19, beat, -22, 12 + beat, -10, 3)
+  poly(fin, -11, -1, -20, -9 + beat, -17, beat, -20, 9 + beat, -11, 1)
+  for (const s of [-1, 1]) line(-12, 0, -18, beat + 5 * s, gold)
+  // The dorsal has several distinct rays, rather than a single triangular crest.
+  poly(ink, -10, -4, -7, -11, -5, -9, -3, -13, -1, -10, 2, -14, 5, -11, 7, -4)
+  poly('#339483', -8, -4, -6, -9, -4, -7, -2, -10, 0, -8, 2, -11, 5, -5)
+  poly(ink, -6, 5, -10, 12, 0, 9, 4, 6)
+  poly(fin, -5, 6, -7, 10, 0, 8)
+  poly(ink, -14, -3, -6, -8, 5, -9, 12, -7, 18, -2, 19, 3, 14, 7, 5, 9, -4, 8, -14, 3)
+  poly('#278576', -13, -1, -5, -6, 5, -7, 11, -5, 17, 0, 16, 3, 10, 6, -2, 6, -13, 2)
+  poly('#a7d85d', -12, -1, 0, -4, 12, -4, 17, 0, 16, 4, 8, 7, -2, 6, -12, 2)
+  poly('#ffe282', -11, 1, 1, 0, 16, 1, 15, 4, 8, 7, -2, 6)
+  poly(white, -7, 3, 7, 4, 15, 3, 11, 6, 3, 7, -3, 6)
+  for (const x of [-9, -5, -1, 3]) {
+    const top = x === -9 ? -3 : -6
+    line(x, top, x + 2, top + 5, '#195569', 2)
+    r(x + 2, top + 2, 1, 2, '#d7f6a8')
+  }
+  // Gill plate, lateral fin, bright eye and a dark mouth set into the head.
+  line(7, -4, 5, 0, '#2c6356')
+  line(5, 0, 7, 5, '#2c6356')
+  poly(ink, 5, 1, -3, 2, -5, 7 + beat, 3, 6)
+  poly(fin, 3, 2, -2, 3, -3, 5 + beat, 2, 5)
+  r(0, 3, 3, 1, gold)
+  dot(11, -2, 3, ink)
+  dot(11, -2, 2, gold)
+  r(11, -3, 2, 3, ink)
+  r(10, -3, 1, 1, white)
+  r(14, 1, 5, 1, ink)
 }
 function shrimp(t: number) {
   // Curled, segmented abdomen and a little fan tail, rather than a fish fin.
@@ -148,18 +172,28 @@ function shrimp(t: number) {
   line(17, -23, 21, -24 + flex, ink)
   line(12, -15, 21, -18 + flex, ink)
 }
-function drawShrimp(e: Enemy, t: number) {
+function drawSwimmer(e: Enemy, t: number) {
+  const perch = e.kind === 'fish'
   const depth = e.y - channelY
-  const ripple = round(14 + 3 * Math.sin(t * 8))
+  const ripple = round((perch ? 21 : 14) + 3 * Math.sin(t * 8))
   oval(e.x, channelY + 3, ripple, 2, '#185987')
-  scaledSprite(e.x, e.y, 1.25, () => at(0, 0, () => shrimp(t), e.facing, 1), channelY)
+  scaledSprite(
+    e.x,
+    e.y,
+    1.25,
+    () => {
+      if (perch) at(0, -12, () => fish(t), e.facing, 1, e.tilt)
+      else at(0, 0, () => shrimp(t), e.facing, 1)
+    },
+    { level: channelY, tint: perch ? '#159cda48' : '#168ec888' },
+  )
   // Wake while swimming, droplets when crossing the surface in either direction.
   r(e.x - ripple, channelY + 2, ripple * 2, 1, '#b7ffff')
   r(e.x - ripple + 4, channelY + 4, ripple, 1, '#70d9ff')
   if (depth > 24) {
     for (let i = 0; i < 3; i++) {
       const age = (t * 1.35 + i / 3) % 1
-      const x = e.x - e.facing * (12 + 6 * age),
+      const x = e.x + e.facing * (perch ? 22 + Math.sin(age * 7) * 2 : -12 - 6 * age),
         y = channelY + 17 - age * 15
       dot(x, y, 2, '#c7ffff')
       dot(x, y, 1, '#218ccb')
@@ -215,18 +249,31 @@ function walker(guard: boolean, t: number) {
     r(-2, -10, 6, 2, ink)
   }
 }
+// Shared steel crest on the three kinds that cannot be stomped.
+function spikes(y: number) {
+  for (const x of [-7, 0, 7]) {
+    poly(ink, x - 5, y, x, y - 9, x + 5, y)
+    poly('#9ab7d6', x - 3, y - 1, x, y - 6, x + 3, y - 1)
+    r(x - 1, y - 4, 2, 3, white)
+  }
+  r(-11, y - 1, 23, 3, ink)
+  r(-10, y - 1, 21, 1, '#d7f0ff')
+}
 export function drawEnemy(e: Enemy, t: number) {
   const kind = e.kind
-  if (kind === 'shrimp') return drawShrimp(e, t)
+  if (kind === 'shrimp' || kind === 'fish') return drawSwimmer(e, t)
   scaledSprite(e.x, e.y, 1.25, () =>
     at(
       0,
       0,
       () => {
+        if (armored(kind)) {
+          if (kind === 'gear') machine(kind, t)
+          else crabOrRoller(kind === 'roller', t)
+          spikes(kind === 'crab' ? -18 : kind === 'gear' ? -23 : -19)
+          return
+        }
         switch (kind) {
-          case 'crab':
-          case 'roller':
-            return crabOrRoller(kind === 'roller', t)
           case 'cone':
             poly(ink, -10, -2, -3, -23, 3, -23, 10, -2)
             poly('#ff571e', -8, -2, -2, -21, 2, -21, 8, -2)
@@ -243,10 +290,7 @@ export function drawEnemy(e: Enemy, t: number) {
           case 'drone':
             return wings(kind, t)
           case 'forklift':
-          case 'gear':
             return machine(kind, t)
-          case 'fish':
-            return fish(t)
           case 'cookie':
           case 'guard':
             return walker(kind === 'guard', t)

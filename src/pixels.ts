@@ -15,10 +15,11 @@ export function rect(x: number, y: number, w: number, h: number, c: string | Can
   ctx.fillStyle = c
   ctx.fillRect(round(x), round(y), round(w), round(h))
 }
-export function at(x: number, y: number, fn: () => void, scale = 1, sy = scale) {
+export function at(x: number, y: number, fn: () => void, scale = 1, sy = scale, angle = 0) {
   ctx.save()
   ctx.translate(round(x), round(y))
   ctx.scale(scale, sy)
+  if (angle) ctx.rotate(angle)
   fn()
   ctx.restore()
 }
@@ -89,15 +90,21 @@ export function text(s: string, x: number, y: number, size: number, c: string) {
 const buffer = document.createElement('canvas')
 buffer.width = buffer.height = 48
 const spriteContext = buffer.getContext('2d')!
-export function scaledSprite(x: number, y: number, scale: number, draw: () => void, waterline?: number) {
+export function scaledSprite(
+  x: number,
+  y: number,
+  scale: number,
+  draw: () => void,
+  water?: { level: number; tint: string },
+) {
   const old = ctx
   ctx = spriteContext
   ctx.clearRect(0, 0, 48, 48)
   at(24, 36, draw)
-  if (waterline !== undefined && y > waterline) {
+  if (water && y > water.level) {
     ctx.save()
     ctx.globalCompositeOperation = 'source-atop'
-    rect(0, 36 - (y - waterline) / scale, 48, 48, '#168ec888')
+    rect(0, 36 - (y - water.level) / scale, 48, 48, water.tint)
     ctx.restore()
   }
   ctx = old

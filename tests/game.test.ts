@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { channelY, dt, Run, stages, total, type GameEvent } from '../src/game.ts'
 
-test('all ten scenes and 132 biscuits are reachable with normal controls', () => {
+function traverse(useCrystals: boolean) {
   // Horizontal positions at which to press jump, not teleports.
   const jumps = [
     [251, 467, 652, 848, 1251, 1422, 1585, 1820, 1990],
@@ -24,6 +24,7 @@ test('all ten scenes and 132 biscuits are reachable with normal controls', () =>
       game.jump()
       route.shift()
     }
+    if (useCrystals && game.ammo && i % 12 === 0) game.action()
     const lane = game.stage.biclown
     if (lane && game.x >= (game.onBike ? lane.dropoff : lane.pickup) && game.bikeDock !== lane.dropoff)
       game.action()
@@ -52,6 +53,15 @@ test('all ten scenes and 132 biscuits are reachable with normal controls', () =>
   assert.equal(events.filter((e) => e === 'flag').length, 10)
   assert.equal(events.filter((e) => e === 'goal').length, 1)
   assert.equal(events.filter((e) => e === 'win').length, 1)
+  return events
+}
+test('all ten scenes and 132 biscuits are reachable without using any crystal', () => {
+  assert.ok(!traverse(false).includes('shatter'))
+})
+test('all eleven spiked enemies and 132 biscuits are reachable in the same run', () => {
+  const events = traverse(true)
+  for (const name of ['crystal', 'launch', 'shatter'])
+    assert.equal(events.filter((e) => e === name).length, 11, name)
 })
 
 test('a collision with the first sand worm preserves biscuits and cannot duplicate them', () => {
@@ -384,4 +394,93 @@ test('three lives per stage, final fall freezes the run, retry resets only the c
   game.fall()
   game.enter(2)
   assert.equal(game.lives, 3)
+})
+
+test('spikes cost a life even when descending with an unused crystal', () => {
+  for (const kind of ['crab', 'gear', 'roller']) {
+    const game = new Run(
+      undefined,
+      stages.findIndex((s) => s.enemies.some(([k]) => k === kind)),
+    )
+    const e = game.enemies.find((e) => e.kind === kind)!
+    game.tick(0, false)
+    game.support = undefined
+    game.x = e.x
+    game.y = e.y - 32
+    game.vy = 220
+    game.ammo = 1
+    game.tick(0, false)
+    assert.equal(game.lives, 2, kind)
+    assert.ok(!e.dead)
+  }
+})
+
+test('crystals require a target, fly before impact and reset with the enemies', () => {
+  const game = new Run()
+  game.x = 812
+  game.tick(0, false)
+  assert.equal(game.ammo, 1)
+  assert.equal(game.score, 0)
+  game.face = -1
+  game.action()
+  assert.equal(game.ammo, 1)
+  game.face = 1
+  game.action()
+  assert.equal(game.ammo, 0)
+  const crab = game.enemies.find((e) => e.kind === 'crab')!
+  assert.equal(game.shard?.target, crab)
+  assert.ok(!crab.dead)
+  for (let i = 0; i < 0.5 / dt; i++) game.tick(0, false)
+  assert.ok(crab.dead)
+  assert.equal(game.shard, undefined)
+  assert.equal(game.ammo, 0)
+  game.fall()
+  for (let i = 0; i < 0.5 / dt; i++) game.tick(0, false)
+  assert.ok(!game.crystals[0].taken)
+  assert.ok(!game.enemies.find((e) => e.kind === 'crab')!.dead)
+  game.x = 812
+  game.tick(0, false)
+  game.action()
+  assert.ok(game.shard)
+  game.enter(1)
+  assert.equal(game.shard, undefined)
+  assert.equal(game.ammo, 0)
+})
+
+test('all five fish mostly swim submerged and come back down head first', () => {
+  let count = 0
+  for (const place of ['brevin', 'navibus']) {
+    const run = new Run(
+      undefined,
+      stages.findIndex((s) => s.place === place),
+    )
+    const swimmers = run.enemies
+      .filter((e) => e.kind === 'fish')
+      .map((e) => ({ e, under: 0, leaps: 0, airborne: false, facing: 0, rising: false, diving: false }))
+    count += swimmers.length
+    const ticks = 30 / dt
+    for (let i = 0; i < ticks; i++) {
+      run.tick(0, false)
+      for (const stats of swimmers) {
+        const e = stats.e
+        if (e.y >= channelY + 30) stats.under++
+        if (e.y < channelY) {
+          if (!stats.airborne) {
+            stats.airborne = true
+            stats.facing = e.facing
+            stats.leaps++
+          }
+          assert.equal(e.facing, stats.facing)
+          if ((e.tilt ?? 0) < -0.4) stats.rising = true
+          if ((e.tilt ?? 0) > 0.4) stats.diving = true
+        } else stats.airborne = false
+      }
+    }
+    for (const s of swimmers) {
+      assert.ok(s.under / ticks > 0.67)
+      assert.ok(s.leaps >= 9 && s.leaps <= 12)
+      assert.ok(s.rising && s.diving)
+    }
+  }
+  assert.equal(count, 5)
 })

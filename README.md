@@ -9,13 +9,15 @@ Le jeu se joue en **paysage uniquement**. Sur téléphone et tablette, l’écra
 Si tu tournes l’appareil en portrait pendant une partie, elle se met en pause. Repasse en paysage puis touche **Reprendre** pour continuer au même endroit.
 
 - **← / →** ou **Q / D** : courir. **Espace**, **Z** ou **↑** : sauter. Garde la touche enfoncée pour les grands sauts.
-- **X**, **S** ou **↓** : action. À la Beaujoire, tire au ballon, même en plein saut. À Commerce, prends ou rends le Biclown près d’une borne, ou fais sonner la sonnette en roulant.
+- **X**, **S** ou **↓** : action. À la Beaujoire, tire au ballon, même en plein saut. À Commerce, prends ou rends le Biclown près d’une borne, ou fais sonner la sonnette en roulant. Si tu as ramassé du sel, ce même bouton lance un cristal.
 - **Échap** ou **P** : pause et reprise. La pause rappelle les commandes du périphérique actif.
 - **Note de musique** : si le navigateur bloque la lecture automatique, clique sur **Écouter** pour lancer le thème de l’accueil (« Tous à bord ! »). Ensuite, ce bouton coupe ou réactive la musique 8 bits originale. **Haut-parleur** : coupe ou réactive tout le son.
 - Chaque tableau commence avec **trois vies**. Après une chute, tu repars du dernier drapeau ou du début du tableau, en gardant tes biscuits. À zéro vie, **Réessayer** relance le tableau depuis le début : seuls ses biscuits sont à ramasser de nouveau.
 
 <details>
 <summary>Indices pour les dix tableaux (révèle les surprises du parcours)</summary>
+
+Les crabes, engrenages et rouleaux portent des pointes. On peut les éviter, mais seul un **cristal de sel de Guérande** permet de les détruire. Un cristal suit le joueur après le ramassage. Face à une cible proche, appuie sur **B** (action) pour le lancer. Une chute réinitialise les cristaux et les ennemis, sans modifier la récolte de biscuits.
 
 | Tableau | Passage clé |
 | --- | --- |

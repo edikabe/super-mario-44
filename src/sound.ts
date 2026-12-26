@@ -3,7 +3,9 @@ import type { GameEvent } from './game.ts'
 // Short synthesized sound effects, unlocked by the first user gesture.
 const sounds = {
   jump: [355, 680, 0.1],
-
+  crystal: [770, 2190, 0.24],
+  launch: [1310, 335, 0.12],
+  shatter: [590, 53, 0.22],
   biscuit: [950, 1570, 0.13],
   spring: [230, 1130, 0.27],
   kick: [190, 52, 0.09],

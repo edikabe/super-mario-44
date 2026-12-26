@@ -82,8 +82,13 @@ function menu(t: number) {
   elephant(giant, base, t)
   player(hero, base, 1, t, 'idle', 3)
   if (!small) {
-    for (let i = 0; i < 3; i++)
-      biscuit(gap + 13 + i * Math.min(36, (giant - 150 - gap) / 2), base - 41 - (i % 2) * 18, t)
+    // Even at full swing the trunk extends 150 px left of the elephant's origin.
+    // Leave room for half a biscuit and a clear 15 px gap, rather than crowding the arc.
+    const left = gap + 6
+    const right = giant - 150 - 15 - 15
+    const count = Math.min(3, 1 + Math.floor((right - left) / 36))
+    const start = Math.min(gap + 13, right - (count - 1) * 36)
+    for (let i = 0; i < count; i++) biscuit(start + i * 36, base - 41 - (i % 2) * 18, t)
   }
   logo(center, topY - 12, t)
   sparkle(center - 149, topY + 51, round(3 + 2 * Math.sin(t * 4)))
@@ -102,7 +107,7 @@ function resetInput() {
 function pauseControls() {
   const pad = usingPad && padId ? labels(padId) : undefined
   const controls = $('#controls')
-  const action = run.onPitch ? 'Tirer' : run.stage.biclown ? 'Biclown' : 'Action'
+  const action = run.ammo ? 'Lancer le sel' : run.onPitch ? 'Tirer' : run.stage.biclown ? 'Biclown' : 'Action'
   const rows = [
     ['Se déplacer', pad ? 'Stick / croix' : touch ? '← →' : 'Q D / ← →'],
     ['Sauter', pad?.jump ?? (touch ? 'A' : 'Z / ↑ / Espace')],
@@ -148,8 +153,10 @@ function show(next: Mode) {
       : run.stage.name
   }
 }
-function burst(x: number, y: number, n: number) {
-  const colors = ['#fff8e6', '#ffe043', '#ff7437', '#62fed0']
+function burst(x: number, y: number, n: number, ice = false) {
+  const colors = ice
+    ? ['#27eaff', '#f8ffff', '#99faff', '#519aff']
+    : ['#fff8e6', '#ffe043', '#ff7437', '#62fed0']
   for (let i = 0; i < n; i++)
     effects.push({
       x,
@@ -179,6 +186,8 @@ function event(name: GameEvent, x = 0, y = 0) {
     resetInput()
     $('#hud').hidden = $('#pause').hidden = $('#touch').hidden = true
   }
+  if (name === 'crystal' || name === 'shatter' || name === 'launch')
+    return burst(x, y, name === 'shatter' ? 28 : name === 'launch' ? 4 : 12, true)
   burst(x, y, name === 'jump' ? 3 : name === 'goal' || name === 'win' ? 76 : 12)
 }
 const lifeBar = $('#lives')

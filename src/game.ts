@@ -15,6 +15,9 @@ export type GameEvent =
   | 'kite'
   | 'horn'
   | 'bell'
+  | 'crystal'
+  | 'launch'
+  | 'shatter'
 type Notify = (event: GameEvent, x?: number, y?: number) => void
 export interface Platform {
   x: number
@@ -49,6 +52,7 @@ interface Stage {
   waves?: [number, number][]
   springs?: [number, number][]
   enemies: [kind: EnemyKind, x: number, y: number, range: number][]
+  crystals?: [number, number][]
   biscuits: [number, number][]
 }
 export type EnemyKind =
@@ -67,10 +71,14 @@ export type EnemyKind =
   | 'cookie'
   | 'bat'
   | 'guard'
+export function armored(kind: EnemyKind) {
+  return kind === 'crab' || kind === 'gear' || kind === 'roller'
+}
 export interface Enemy {
   kind: EnemyKind
   homeY: number
   facing: number
+  tilt?: number
   start: number
   range: number
   x: number
@@ -114,6 +122,7 @@ const lift = (x: number, end: number, y: number, range: number): Platform => ({
   lift: { center: y, range },
 })
 const salt = (x: number, end: number, y: number) => floor(x, end, y, 'salt')
+// Foreground waterline below the quays, shared by swimming enemies and their rendering.
 export const channelY = 17
 export const saltDelay = 0.38
 export const stages: Stage[] = [
@@ -134,6 +143,7 @@ export const stages: Stage[] = [
       floor(2108, 2470),
     ],
     springs: [[1042, 0]],
+    crystals: [[812, -31]],
     enemies: [
       ['worm', 291, 0, 6],
       ['gull', 536, -42, 23],
@@ -177,6 +187,7 @@ export const stages: Stage[] = [
       salt(2222, 2290, -70),
       floor(2395, 2620),
     ],
+    crystals: [[1508, -86]],
     enemies: [
       ['shrimp', 292, channelY + 32, 10],
       ['gull', 620, -76, 18],
@@ -266,11 +277,15 @@ export const stages: Stage[] = [
       [1790, 0.5],
       [2380, 1.3],
     ],
+    crystals: [
+      [395, -75],
+      [2080, -76],
+    ],
     enemies: [
-      ['fish', 290, 12, 18],
+      ['fish', 290, channelY + 34, 18],
       ['crab', 663, -8, 28],
       ['gull', 815, -32, 23],
-      ['fish', 1598, 4, 22],
+      ['fish', 1598, channelY + 34, 22],
       ['gull', 1990, -38, 22],
       ['crab', 2378, 0, 32],
     ],
@@ -306,12 +321,13 @@ export const stages: Stage[] = [
       ride(2050, -28, 118, 2260, 'boat'),
       floor(2450, 2670),
     ],
+    crystals: [[1565, -70]],
     enemies: [
-      ['fish', 290, 14, 12],
+      ['fish', 290, channelY + 34, 12],
       ['gull', 759, -30, 12],
-      ['fish', 1288, 10, 14],
+      ['fish', 1288, channelY + 34, 14],
       ['crab', 1825, 0, 28],
-      ['fish', 2020, 8, 12],
+      ['fish', 2020, channelY + 34, 12],
       ['gull', 2398, -30, 18],
     ],
     biscuits: [
@@ -349,6 +365,11 @@ export const stages: Stage[] = [
       [259, 0],
       [956, 0],
       [1545, -57],
+    ],
+    crystals: [
+      [777, -35],
+      [1312, -88],
+      [1724, -190],
     ],
     enemies: [
       ['drone', 338, -88, 24],
@@ -463,6 +484,11 @@ export const stages: Stage[] = [
       floor(2185, 2480, 0, 'tile'),
     ],
     springs: [[1078, 0]],
+    crystals: [
+      [209, -30],
+      [871, -32],
+      [2016, -83],
+    ],
     enemies: [
       ['roller', 421, -35, 39],
       ['cookie', 790, -30, 17],
@@ -545,9 +571,17 @@ function moveEnemy(e: Enemy, t: number) {
     e.x = e.start + e.range * Math.cos(swim * Math.PI)
     e.facing = Math.sin(swim * Math.PI) > 0 ? -1 : 1
     e.y = e.homeY - 70 * Math.max(0, 1 - jump * jump) + 2 * Math.sin(phase * 2)
-  } else if (e.kind === 'fish' || e.kind === 'cookie') {
-    const height = e.kind === 'fish' ? 48 : 22
-    e.y = e.homeY - height * Math.max(0, Math.sin(phase * 1.25))
+  } else if (e.kind === 'fish') {
+    // Three passes per cycle. Breach on the middle pass, never turn in mid-air.
+    const cycle = (t + e.start * 0.013) / (2.6 + (e.start % 7) * 0.08)
+    const swim = (cycle - 0.5) * 3 * Math.PI
+    const jump = ((cycle % 1) - 0.5) / 0.14
+    e.x = e.start + e.range * Math.sin(swim)
+    e.facing = Math.cos(swim) < 0 ? -1 : 1
+    e.y = e.homeY + 2 * Math.sin(swim * 2) - 84 * Math.max(0, 1 - jump * jump)
+    e.tilt = Math.abs(jump) < 1 ? 0.78 * Math.sin(Math.PI * jump) : 0
+  } else if (e.kind === 'cookie') {
+    e.y = e.homeY - 22 * Math.max(0, Math.sin(phase * 1.25))
   }
 }
 export const dt = 1 / 120
@@ -574,6 +608,9 @@ export class Run {
   goalFrom = { x: 0, y: 0 }
   shot?: Shot
   private kickRequested = false
+  crystals: Item[] = []
+  ammo = 0
+  shard?: { x: number; y: number; target: Enemy }
   items: Item[] = []
   platforms: Platform[] = []
   enemies: Enemy[] = []
@@ -616,6 +653,9 @@ export class Run {
     this.emit('enter')
   }
   spawn() {
+    this.crystals = (this.stage.crystals ?? []).map(([x, y]) => ({ x, y, taken: false }))
+    this.ammo = 0
+    this.shard = undefined
     this.bikeDock = this.stage.biclown?.pickup
     this.lastSpring = undefined
     this.goalTime = null
@@ -654,6 +694,7 @@ export class Run {
   }
   action() {
     if (this.wait || this.gameOver || this.finished) return
+    if (this.ammo) return this.launchShard()
     if (this.onPitch && !this.shot && this.goalTime === null) this.kickRequested = true
     const lane = this.stage.biclown
     if (!lane) return
@@ -668,6 +709,40 @@ export class Run {
       this.bikeDock = undefined
     } else return
     this.emit('bell', this.x, this.y - 32)
+  }
+  private launchShard() {
+    if (this.shard) return
+    // Only spend a crystal if an armored target is in front and in range.
+    let target: Enemy | undefined
+    let range = 282
+    for (const e of this.enemies) {
+      if (e.dead || !armored(e.kind) || (e.x - this.x) * this.face <= 0) continue
+      const distance = Math.hypot(e.x - this.x, e.y - this.y)
+      if (distance > range) continue
+      target = e
+      range = distance
+    }
+    if (!target) return
+    this.ammo--
+    this.shard = { x: this.x + this.face * 12, y: this.y - 19, target }
+    this.emit('launch', this.shard.x, this.shard.y)
+  }
+  private advanceShard() {
+    const shot = this.shard
+    if (!shot) return
+    const e = shot.target
+    const dx = e.x - shot.x,
+      dy = e.y - 14 - shot.y
+    const distance = Math.hypot(dx, dy)
+    const step = 560 * dt
+    if (distance <= step + 12) {
+      e.dead = true
+      this.shard = undefined
+      this.emit('shatter', e.x, e.y - 14)
+      return
+    }
+    shot.x += (step * dx) / distance
+    shot.y += (step * dy) / distance
   }
   private scoreGoal(x: number, y: number) {
     this.goalTime = this.clock
@@ -738,6 +813,15 @@ export class Run {
   }
   get remaining() {
     return this.items.filter((item) => !item.taken).length
+  }
+  private collect(items: Item[], kind: 'crystal' | 'biscuit') {
+    for (const item of items) {
+      if (item.taken || Math.abs(item.x - this.x) >= 19 || Math.abs(item.y - this.y + 15) >= 24) continue
+      item.taken = true
+      if (kind === 'crystal') this.ammo++
+      else this.score++
+      this.emit(kind, item.x, item.y)
+    }
   }
   private movePlatforms(axis: number) {
     for (const p of this.platforms) {
@@ -854,13 +938,8 @@ export class Run {
         }
       }
     }
-    for (const b of this.items) {
-      if (!b.taken && Math.abs(b.x - this.x) < 19 && Math.abs(b.y - this.y + 15) < 24) {
-        b.taken = true
-        this.score++
-        this.emit('biscuit', b.x, b.y)
-      }
-    }
+    this.collect(this.crystals, 'crystal')
+    this.collect(this.items, 'biscuit')
     if (
       this.y > 52 ||
       (this.stage.waves &&
@@ -874,15 +953,18 @@ export class Run {
     }
     // Resolve a last-moment shot before checking the sliding tackle.
     if (this.onPitch) this.advanceBall()
+    this.advanceShard()
     for (const e of this.enemies) {
       if (e.dead) continue
+      const height = e.kind === 'fish' ? 30 : armored(e.kind) ? 31 : 20
+      if (e.kind === 'fish' && e.y - height >= channelY) continue
       if (
         Math.abs(this.x - e.x) > (this.onBike ? 26 : 19) ||
-        this.y < e.y - 20 ||
+        this.y < e.y - height ||
         this.y > e.y + (this.onBike ? 40 : 24)
       )
         continue
-      if (oldY <= e.y - 14 && this.vy >= 0 && !this.onPitch) {
+      if (oldY <= e.y - 14 && this.vy >= 0 && !this.onPitch && !armored(e.kind)) {
         e.dead = true
         this.vy = -285
         this.spring = true

@@ -1,6 +1,6 @@
 import { cycleLane, cyclist, stations } from './biclown.ts'
 import { drawEnemy } from './enemies.ts'
-import type { Place, Platform, Run } from './game.ts'
+import { channelY, type Place, type Platform, type Run } from './game.ts'
 export interface Particle {
   x: number
   y: number
@@ -20,6 +20,45 @@ import { estuary, dock } from './nazaire.ts'
 import { brevin, cargo, surf } from './coast.ts'
 
 import { finale, nightSky } from './finale.ts'
+function saltCrystal(x: number, y: number, t: number) {
+  at(x, y + Math.sin(4 * t) * 3, () => {
+    dot(0, 0, 16, '#69ffff48')
+    // A faceted cube with two small salt crystals growing from its base.
+    poly(ink, -10, -6, 0, -13, 11, -6, 11, 7, 0, 13, -10, 7)
+    poly('#009ed7', -8, -5, 0, -10, 9, -5, 9, 6, 0, 11, -8, 6)
+    poly('#8dffff', -8, -5, 0, 0, 0, 11, -8, 6)
+    poly('#ebffff', -8, -5, 0, -10, 9, -5, 0, 1)
+    r(0, 0, 2, 9, white)
+    for (const side of [-1, 1]) {
+      const x = side * 9
+      poly(ink, x - 6, 8, x + side * 2, 0, x + 6, 8, x, 13)
+      poly('#9cffff', x - 4, 8, x + side * 2, 3, x + 4, 8, x, 11)
+      r(x - 1, 6, 3, 3, white)
+    }
+    sparkle(-8, -9, round(3 + 2 * Math.sin(6 * t)))
+    sparkle(10, 0, round(2 - 2 * Math.sin(6 * t)))
+  })
+}
+function shard(x: number, y: number) {
+  poly(ink, x - 6, y, x, y - 8, x + 6, y, x, y + 8)
+  poly('#24cfff', x - 4, y, x, y - 6, x + 4, y, x, y + 6)
+  r(x - 1, y - 3, 2, 5, '#edffff')
+}
+function saltEffect(run: Run, t: number) {
+  for (let i = 0; i < run.ammo; i++) {
+    const x = run.x - run.face * (21 + 12 * i),
+      y = run.y - 25 + Math.sin(t * 5 - i) * 4
+    dot(x, y, 8, '#23edff64')
+    shard(x, y)
+  }
+  if (run.shard) {
+    const { x, y, target } = run.shard
+    const angle = Math.atan2(target.y - 14 - y, target.x - x)
+    for (let i = 1; i <= 5; i++)
+      dot(x - Math.cos(angle) * i * 5, y - Math.sin(angle) * i * 5, 6 - i, i % 2 ? '#7dfcff' : '#dfffff')
+    shard(x, y)
+  }
+}
 function vehicle(p: Platform, t: number) {
   const tram = p.type === 'tram',
     w = p.w,
@@ -243,6 +282,12 @@ export function world(run: Run, w: number, h: number, base: number) {
     // Keep high spring jumps clear of the HUD, especially in landscape on phones.
     const rise = Math.max(0, 82 - base - run.y)
     at(-cam, base + rise, () => {
+      // Near water, behind the platforms. The far bank is not the swimming surface.
+      if (i === 'brevin' || i === 'navibus') {
+        r(cam, channelY, w, h, '#07548080')
+        r(cam, channelY, w, 2, '#78e5ee99')
+        for (const e of run.enemies) if (e.kind === 'fish' && !e.dead) drawEnemy(e, run.clock)
+      }
       floor(0, -224)
       if (i === 'nazaire') text('SAINT-NAZAIRE', run.stage.end, 37, 19, white)
       let cargoIndex = 0
@@ -276,8 +321,9 @@ export function world(run: Run, w: number, h: number, base: number) {
         if (age < 0.12) feetY = y - height
       }
       for (const b of run.items) if (!b.taken) biscuit(b.x, b.y, t)
+      for (const c of run.crystals) if (!c.taken && Math.abs(c.x - run.x) < w) saltCrystal(c.x, c.y, t)
       if (run.onPitch) defenders(run)
-      else for (const e of run.enemies) if (!e.dead) drawEnemy(e, run.clock)
+      else for (const e of run.enemies) if (!e.dead && e.kind !== 'fish') drawEnemy(e, run.clock)
       if (run.support) oval(run.x, run.y, run.onBike ? 26 : 13, 2, '#17284499')
       if (!run.wait && !run.gameOver && run.onBike) cyclist(run, t)
       else if (!run.wait && !run.gameOver)
@@ -296,6 +342,7 @@ export function world(run: Run, w: number, h: number, base: number) {
           2,
           i,
         )
+      if (!run.wait && !run.gameOver && (run.ammo || run.shard)) saltEffect(run, t)
       for (const e of effects) sparkle(e.x, e.y, Math.ceil(e.life * 4), e.color)
     })
   }
