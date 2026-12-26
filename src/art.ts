@@ -162,6 +162,7 @@ export function player(
   pose: 'idle' | 'air' | 'run' | 'kick' | 'cycle',
   scale = 1,
   scene?: import('./game.ts').Place,
+  armed = false,
 ) {
   const chef = scene === 'lu'
   const palette = chef ? baker : scene === 'beaujoire' ? canaries : classic
@@ -194,7 +195,7 @@ export function player(
             for (let i = 0; i < row.length; i++) if (row[i] !== ' ') r(i - 9, top + j - 1, 3, 3, ink)
           })
         }
-        if (leap)
+        if (leap && !armed)
           draw(
             [
               '             www',
@@ -208,7 +209,19 @@ export function player(
             ],
             -18,
           )
-        draw(body, -10)
+        // Both hands are on the salt gun, including during jumps.
+        draw(
+          armed
+            ? [
+                '    rrbrrbr     ',
+                '   rrrbrrbr     ',
+                '   rrrbbbbbb    ',
+                '   rrbbbbbbb    ',
+                ...body.slice(4),
+              ]
+            : body,
+          -10,
+        )
         draw(chef ? faceRows.slice(2) : faceRows, (chef ? -15 : -17) + nod)
         if (chef) draw(toque, -20 + nod)
       }

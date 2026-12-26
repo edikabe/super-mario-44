@@ -6,12 +6,12 @@ Un jeu de plateformes en pixel art par **Edikabe**. De La Baule à Nantes, trave
 
 ## Jouer
 
-Le jeu se joue en **paysage uniquement**. Sur téléphone et tablette, l’écran de jeu est au format **4:3**, avec les commandes de chaque côté, hors de l’image. Glisse le pouce sur la croix directionnelle pour aller à gauche ou à droite. À droite, le bouton **A** permet de sauter (maintiens-le pour sauter plus haut), et **B** sert aux actions. Tu peux courir, sauter et tirer en même temps.
+Le jeu se joue en **paysage uniquement**, au format **4:3** (448 × 336 pixels). Sur ordinateur, l’image est centrée et limitée à 896 × 672 pixels. Le bouton plein écran l’agrandit sans la déformer. Sur téléphone et tablette, les commandes restent de chaque côté, hors de l’image. Glisse le pouce sur la croix directionnelle pour aller à gauche ou à droite. À droite, le bouton **A** permet de sauter (maintiens-le pour sauter plus haut), et **B** sert aux actions. Tu peux courir, sauter et tirer en même temps.
 
 Si tu tournes l’appareil en portrait pendant une partie, elle se met en pause. Repasse en paysage puis touche **Reprendre** pour continuer au même endroit.
 
 - **← / →** ou **Q / D** : courir. **Espace**, **Z** ou **↑** : sauter. Garde la touche enfoncée pour les grands sauts.
-- **X**, **S** ou **↓** : action. À la Beaujoire, tire au ballon, même en plein saut. À Commerce, prends le Biclown à la borne, klaxonne en roulant et rends-le à la borne d’arrivée. Après avoir ramassé un cristal de sel, tu peux tirer plusieurs fois pendant **3 secondes**, un tir par pression.
+- **X**, **S** ou **↓** : action. À la Beaujoire, tire au ballon, même en plein saut. À Commerce, prends le Biclown à la borne, klaxonne en roulant et rends-le à la borne d’arrivée. À partir de Guérande, le **fusil à sel** permet de tirer droit devant toi pendant **3 secondes**, un tir par pression.
 - **Échap** ou **P** : pause et reprise. La pause rappelle les commandes du périphérique actif.
 - **Note de musique** : si le navigateur bloque la lecture automatique, clique sur **Écouter** pour lancer le thème de l’accueil (« Tous à bord ! »). Ensuite, ce bouton coupe ou réactive la musique 8 bits originale. **Haut-parleur** : coupe ou réactive tout le son.
 - Chaque tableau commence avec **trois vies**. Après une chute, tu repars du dernier drapeau ou du début du tableau, en gardant tes biscuits. À zéro vie, **Réessayer** relance le tableau depuis le début : seuls ses biscuits sont à ramasser de nouveau.
@@ -19,7 +19,7 @@ Si tu tournes l’appareil en portrait pendant une partie, elle se met en pause.
 <details>
 <summary>Indices pour les dix tableaux (révèle les surprises du parcours)</summary>
 
-Les crabes, engrenages et rouleaux portent des pointes, et les guêpes mécaniques ont des pales dangereuses. On peut les éviter, mais seul un **cristal de sel de Guérande** permet de les détruire. Le cristal flotte derrière toi pendant trois secondes. Chaque pression sur **B** lance un éclat. Il peut toucher tous les types d’ennemis et vise en priorité les blindés à portée devant toi. Un nouveau cristal relance le bonus sans cumuler les durées. Une chute réinitialise les cristaux et les ennemis, sans modifier la récolte de biscuits.
+Les crabes, engrenages et rouleaux portent des pointes, et les guêpes mécaniques ont des pales dangereuses. On peut les éviter, mais seul le **fusil à sel de Guérande** permet de les détruire. Chaque pression sur **B** tire un éclat à l’horizontale. Il garde la hauteur et le sens du tir, même si tu sautes ou fais demi-tour. Il touche le premier ennemi sur son trajet, sans guidage. Un nouveau fusil relance les trois secondes sans les cumuler. Une chute réinitialise les bonus et les ennemis, sans modifier la récolte de biscuits.
 
 | Tableau | Passage clé |
 | --- | --- |
@@ -30,9 +30,9 @@ Les crabes, engrenages et rouleaux portent des pointes, et les guêpes mécaniqu
 | Navibus Loire | Embarque deux fois et surveille les mouettes au-dessus de la Loire. |
 | Les Machines de l’île | Évite les engrenages et les guêpes mécaniques, créatures imaginées pour le jeu. Les trois ressorts mènent au Grand Éléphant. Attention à la douche ! |
 | La Beaujoire | Le kop s’anime et les huit défenseurs varient leurs courses, feintes et duels aériens. Saute ou tire pendant le tacle. Après le drapeau, le ballon de feu permet d’enchaîner les frappes pendant 2,75 secondes, à raison d’un défenseur par tir. Le gardien sort pour fermer l’angle. Tu peux tenter une reprise de volée. S’il fait un arrêt, il renvoie le ballon derrière toi : reviens le chercher pour tenter ta chance à nouveau. Un but, sur un tir ou en conduisant le ballon, déclenche la fête puis le départ pour Commerce. |
-| Commerce | Entre les deux trams de la ligne 1, la piste cyclable se parcourt en Biclown. Le pouet-pouet ne fait fuir que les pigeons tout proches. |
-| Biscuiterie LU | Une horloge fictive remonte le temps jusqu’en [1909, à la biscuiterie Lefèvre-Utile](docs/biscuiterie.md). La seconde tour réapparaît, l’atelier passe en sépia et le piano 8 bits joue « Les petites mains ». Le chrono est suspendu pendant les deux séquences de voyage temporel. |
-| Château des ducs de Bretagne | Passe les gardes et les chauves-souris. Après le second drapeau, affronte Bowser déguisé en comte de la Fosse. Son thème original, « Le bal des douves », accélère à chaque phase du duel. Le château porte un [écu à moucheture d’hermine](docs/hermine.md). |
+| Commerce | Évite les Koopa en trottinette : ni le klaxon ni un saut sur leur carapace ne les arrêtent. Entre les deux trams de la ligne 1, la piste cyclable se parcourt en Biclown. Le pouet-pouet ne fait fuir que les pigeons tout proches. |
+| Biscuiterie LU | Une horloge fictive remonte le temps jusqu’en [1909, à la biscuiterie Lefèvre-Utile](docs/biscuiterie.md). La seconde tour réapparaît, l’atelier passe en sépia et le piano 8 bits joue « Les petites mains ». Après les tapis roulants, les découpeuses à biscuits travaillent en cadence. Le chrono est suspendu pendant les deux séquences de voyage temporel. |
+| Château des ducs de Bretagne | Sur le thème « Le guet de minuit », traverse les douves entre gardes, chauves-souris, gargouilles, spectres et serpents. Après le second drapeau, affronte Bowser déguisé en comte de la Fosse. Son thème original, « Le bal des douves », accélère à chaque phase du duel. Le château porte un [écu à moucheture d’hermine](docs/hermine.md). |
 
 </details>
 
@@ -67,11 +67,22 @@ npm run preview   # tester le build localement
 
 ### Tester un tableau directement
 
-Avec `npm run dev:debug`, ajoute `?menu` pour accéder directement à l’accueil ou choisis un tableau au clavier, à la manette ou à l’écran. Sur un serveur `npm run dev` déjà lancé, ajoute `?debug` à l’URL pour ouvrir le sélecteur ou `?debug=7` pour démarrer à la Beaujoire ou `?debug=8` pour Commerce. Les touches **1 à 9**, puis **0** pour le château, lancent ou relancent un tableau. **F2** rouvre la liste. En debug, choisir un tableau par le sélecteur, un raccourci ou une URL crédite tous les biscuits des tableaux précédents. Le compteur local démarre à zéro : au château, tu commences avec **119/132** au total et **00/13** sur place. Pour tester les crabes sur leurs plateformes respectives, ouvre `?debug=1&fin=sel` à La Baule, `?debug=2&fin=sel` à Guérande ou `?debug=5&fin=sel` sur le Navibus. Pour tester le ballon de feu, ouvre `?debug=7&fin=feu`. Pour affronter le gardien devant le kop, ouvre `?debug=7&fin=but`. Pour arriver directement devant la borne Biclown, ouvre `?debug=8&fin=biclown`, ou `?debug=8&fin=pouet` pour essayer le klaxon près des pigeons. Pour admirer le Queen Mary 2 à quai, ouvre `?debug=3&fin=port` puis avance vers la droite pour le coup de sirène. Pour rejoindre la traversée du pont, ouvre `?debug=3&fin=pont` puis avance vers la droite. Pour voir le voyage en 1909, ouvre `?debug=9`. Pour rejoindre directement l’atelier ou la sortie, ajoute `&fin=atelier` ou `&fin=horloge`. Pour affronter le comte directement, ouvre `?debug=10&fin=boss`. Pour voir le dénouement sans refaire le trajet, utilise `?debug=10&fin=simple` ou `?debug=10&fin=132`. Ces raccourcis et les URL de debug sont désactivés dans le build public.
+Avec `npm run dev:debug`, ajoute `?menu` pour accéder directement à l’accueil ou choisis un tableau au clavier, à la manette ou à l’écran. Sur un serveur `npm run dev` déjà lancé, ajoute `?debug` à l’URL pour ouvrir le sélecteur ou `?debug=7` pour démarrer à la Beaujoire ou `?debug=8` pour Commerce. Les touches **1 à 9**, puis **0** pour le château, lancent ou relancent un tableau. **F2** rouvre la liste. En debug, choisir un tableau par le sélecteur, un raccourci ou une URL crédite tous les biscuits des tableaux précédents. Le compteur local démarre à zéro : au château, tu commences avec **119/132** au total et **00/13** sur place.
+
+Raccourcis locaux :
+
+- Pour les crabes de La Baule, ouvre `?debug=1&fin=sel`. Pour le fusil à sel, ouvre `?debug=2&fin=sel` à Guérande ou `?debug=5&fin=sel` sur le Navibus.
+- Pour tester le ballon de feu, ouvre `?debug=7&fin=feu`. Pour affronter le gardien devant le kop, ouvre `?debug=7&fin=but`.
+- À Commerce : `?debug=8&fin=biclown` à la borne, `?debug=8&fin=koopa` en selle avant la première trottinette, `?debug=8&fin=pouet` devant les pigeons.
+- Pour admirer le Queen Mary 2 à quai, ouvre `?debug=3&fin=port` puis avance vers la droite pour le coup de sirène. Pour rejoindre la traversée du pont, ouvre `?debug=3&fin=pont` puis avance vers la droite.
+- Pour voir le voyage en 1909, ouvre `?debug=9`. Ajoute `&fin=atelier`, `&fin=presses` ou `&fin=horloge` pour entrer dans l’atelier, rejoindre les presses ou voir la sortie.
+- Pour les douves, ouvre `?debug=10&fin=douves` ; pour le duel, `?debug=10&fin=boss`. Pour voir le dénouement sans refaire le trajet, utilise `?debug=10&fin=simple` ou `?debug=10&fin=132`.
+
+Ces raccourcis et les URL de debug sont désactivés dans le build public.
 
 ### Ressources
 
-Les poses de Mario et de la princesse sont adaptées de la vidéo de référence fournie pour le prototype. Le comte de la Fosse est adapté du dessin de Bowser fourni comme référence. Ni la vidéo ni le dessin source ne sont distribués avec le jeu.
+Les poses de Mario et de la princesse sont adaptées de la vidéo de référence fournie pour le prototype. Le comte de la Fosse est adapté du dessin de Bowser fourni comme référence. Les Koopa sont adaptés de l’image fournie pour Commerce. Ni la vidéo ni les images sources ne sont distribuées avec le jeu.
 
 La simulation à pas fixe (120 Hz) et le parcours sont dans `src/game.ts`. Le rendu Canvas 2D et les effets Web Audio sont générés par le jeu, sans charger de vidéo ni de piste audio. Les polices Jersey 10 et Press Start 2P sont fournies localement par Fontsource ([SIL OFL 1.1](public/fonts.txt)).
 

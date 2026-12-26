@@ -438,15 +438,22 @@ function loire(w: number, h: number, y: number, night: boolean) {
     antilles(w)
   })
 }
-export function backdrop(place: 'commerce' | 'navibus' | 'machines', w: number, h: number, base: number) {
-  const width = w + (place === 'commerce' ? 1340 : 1024)
+export function backdrop(
+  place: 'commerce' | 'navibus' | 'machines',
+  w: number,
+  h: number,
+  base: number,
+  maxCam: number,
+) {
+  const drift = 0.38,
+    width = w + Math.max(1024, Math.ceil(maxCam * drift))
   const make = { commerce: street, navibus: loire, machines: loire }[place]
   const river = place !== 'commerce'
   const scene = layer(width, h, () => make(width, h, base + (river ? -34 : 36), place === 'machines'))
   return (cam: number, t: number) => {
-    scene(-cam * 0.38, 0)
+    scene(-cam * drift, 0)
     if (!river) return
-    at(0, base - 34, () => reflections(Math.round(cam * 0.38), w, h - base + 34, t))
+    at(0, base - 34, () => reflections(Math.round(cam * drift), w, h - base + 34, t))
     for (let i = 0; i < 36; i++)
       r(((i * 97 + t * 9) % (w + 20)) - 10, base - 23 + ((i * 43) % (h - base + 20)), 3 + (i % 12), 1, white)
   }

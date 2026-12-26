@@ -58,14 +58,21 @@ export type Place =
   | 'guerande'
   | 'brevin'
   | 'castle'
+interface ScooterRoute {
+  trigger: number
+  from: number
+  to: number
+  speed: number
+}
 interface Stage {
   place: Place
   name: string
   end: number
   restart: number
   platforms: Platform[]
-  biclown?: { pickup: number; dropoff: number }
+  biclown?: { pickup: number; dropoff: number; traffic: ScooterRoute[] }
   waves?: [number, number][]
+  presses?: [x: number, offset: number][]
   springs?: [number, number][]
   enemies: [kind: EnemyKind, x: number, y: number, range: number][]
   fireballs?: [number, number][]
@@ -87,6 +94,9 @@ export type EnemyKind =
   | 'roller'
   | 'cookie'
   | 'bat'
+  | 'gargoyle'
+  | 'specter'
+  | 'serpent'
   | 'guard'
 export function armored(kind: EnemyKind) {
   return kind === 'crab' || kind === 'gear' || kind === 'roller' || kind === 'wasp'
@@ -165,7 +175,6 @@ export const stages: Stage[] = [
       floor(2168, 2530),
     ],
     springs: [[1042, 0]],
-    crystals: [[812, -31]],
     enemies: [
       ['worm', 291, 0, 6],
       ['gull', 536, -42, 23],
@@ -211,7 +220,7 @@ export const stages: Stage[] = [
       salt(2582, 2650, -70),
       floor(2755, 2980),
     ],
-    crystals: [[1508, -86]],
+    crystals: [[1697, -30]],
     enemies: [
       ['shrimp', 292, channelY + 32, 10],
       ['gull', 620, -76, 18],
@@ -456,27 +465,34 @@ export const stages: Stage[] = [
   {
     place: 'commerce',
     name: 'Commerce',
-    end: 3420,
+    end: 4020,
     restart: 1130,
-    biclown: { pickup: 1210, dropoff: 2700 },
+    biclown: {
+      pickup: 1210,
+      dropoff: 3300,
+      traffic: [
+        { trigger: 1280, from: 1710, to: 1084, speed: 304 },
+        { trigger: 2978, from: 3360, to: 2670, speed: 286 },
+      ],
+    },
     platforms: [
       floor(-20, 276),
       ride(332, -34, 180, 838, 'tram'),
-      floor(1060, 1695, 0, 'cycle'),
-      floor(1805, 2235, 0, 'cycle'),
-      floor(2345, 2870, 0, 'cycle'),
-      ride(2950, -42, 180, 3070, 'tram'),
-      floor(3324, 3540),
+      floor(1060, 1995, 0, 'cycle'),
+      floor(2105, 2535, 0, 'cycle'),
+      floor(2645, 3470, 0, 'cycle'),
+      ride(3550, -42, 180, 3670, 'tram'),
+      floor(3924, 4140),
     ],
     enemies: [
       ['pigeon', 323, -24, 14],
       ['pigeon', 725, -48, 19],
-      ['cone', 1470, 0, 0],
-      ['pigeon', 2002, -15, 10],
-      ['pigeon', 2039, -17, 10],
-      ['cone', 2545, 0, 0],
-      ['pigeon', 2925, -32, 12],
-      ['pigeon', 3295, -36, 15],
+      ['cone', 1770, 0, 0],
+      ['pigeon', 2302, -15, 10],
+      ['pigeon', 2339, -17, 10],
+      ['cone', 2845, 0, 0],
+      ['pigeon', 3525, -32, 12],
+      ['pigeon', 3895, -36, 15],
     ],
     biscuits: [
       [222, -24],
@@ -485,65 +501,82 @@ export const stages: Stage[] = [
       [729, -142],
       [1022, -144],
       [1470, -110],
-      [1748, -110],
-      [2018, -110],
-      [2290, -110],
-      [2545, -110],
-      [2918, -110],
-      [3140, -66],
-      [3294, -152],
+      [2048, -110],
+      [2318, -110],
+      [2590, -110],
+      [3150, -110],
+      [3518, -110],
+      [3740, -66],
+      [3894, -152],
     ],
   },
   {
     place: 'lu',
     name: 'Biscuiterie LU',
-    end: 2360,
-    restart: 908,
+    end: 4820,
+    restart: 2230,
     platforms: [
       floor(-20, 254, 0, 'tile'),
       floor(318, 521, -35, 'belt', 60),
-      floor(592, 762, -67, 'belt', -45),
+      floor(592, 762, -67, 'belt', -55),
       floor(841, 1112, 0, 'tile'),
-      floor(1190, 1340, -126, 'belt', 50),
-      floor(1420, 1530, -62, 'belt', -48),
+      floor(1190, 1340, -126, 'belt', 65),
+      floor(1420, 1530, -62, 'belt', -60),
       floor(1610, 1880, 0, 'tile'),
-      floor(1972, 2085, -50, 'belt', -35),
-      floor(2185, 2480, 0, 'tile'),
+      floor(1972, 2085, -50, 'belt', -54),
+      floor(2185, 2670, 0, 'tile'),
+      floor(2742, 2816, -56, 'belt', -78),
+      floor(2885, 2964, -126, 'belt', 72),
+      floor(3054, 3158, -71, 'belt', 65),
+      floor(3248, 3620, 0, 'tile'),
+      floor(3690, 3765, -139, 'belt', 82),
+      floor(3858, 3950, -85, 'belt', -72),
+      floor(4035, 5060, 0, 'tile'),
     ],
-    springs: [[1078, 0]],
+    springs: [
+      [1078, 0],
+      [3580, 0],
+    ],
+    presses: [
+      [2360, 0],
+      [2540, 0.65],
+      [4220, 1.05],
+      [4380, 0.35],
+    ],
     crystals: [
       [209, -30],
-      [871, -32],
-      [2016, -83],
+      [3304, -30],
     ],
     enemies: [
       ['roller', 421, -35, 39],
-      ['cookie', 790, -30, 17],
+      ['cookie', 709, -67, 12],
       ['roller', 978, 0, 21],
       ['cookie', 1758, 0, 18],
-      ['roller', 2302, 0, 25],
+      ['roller', 3415, 0, 22],
+      ['roller', 4570, 0, 22],
+      ['cookie', 4748, 0, 12],
     ],
     biscuits: [
       [150, -24],
-      [291, -110],
       [415, -141],
-      [552, -127],
-      [760, -159],
+      [738, -172],
       [996, -110],
-      [1124, -152],
-      [1160, -192],
       [1375, -236],
-      [1570, -172],
       [1756, -110],
-      [1932, -110],
       [2142, -160],
+      [2450, -24],
+      [2874, -159],
+      [3020, -235],
+      [3668, -189],
+      [4296, -24],
+      [4570, -110],
     ],
   },
   {
     place: 'castle',
     name: 'Château des ducs de Bretagne',
     end: courtyard.right - 70,
-    restart: 844,
+    restart: 2140,
     platforms: [
       floor(-20, 260),
       floor(361, 436, -48),
@@ -552,32 +585,51 @@ export const stages: Stage[] = [
       floor(1112, 1226, -125),
       floor(1333, 1410, -68),
       floor(1528, 1800),
-      floor(1902, 1978, -46),
-      floor(2082, courtyard.right + 380),
+      floor(1894, 1978, -46),
+      floor(2082, 2460),
+      floor(2548, 2630, -55),
+      floor(2729, 2804, -98),
+      floor(2922, 3370),
+      floor(3460, 3533, -129),
+      floor(3650, 3716, -72),
+      floor(3835, courtyard.right + 380),
     ],
-    springs: [[986, 0]],
+    springs: [
+      [986, 0],
+      [3326, 0],
+    ],
     enemies: [
       ['bat', 310, -32, 13],
+      ['serpent', 494, 22, 164],
       ['guard', 772, 0, 23],
       ['bat', 1058, -97, 22],
-      ['guard', 1656, 0, 31],
+      ['serpent', 1276, 22, 232],
+      ['gargoyle', 1656, 0, 22],
       ['bat', 1868, -38, 17],
-      ['guard', 2199, 0, 22],
+      ['specter', 2300, 0, 14],
+      ['serpent', 2506, 22, 116],
+      ['bat', 2682, -85, 15],
+      ['gargoyle', 3060, 0, 21],
+      ['guard', 3236, 0, 12],
+      ['bat', 3410, -105, 18],
+      ['serpent', 3594, 22, 238],
+      ['specter', 3940, 0, 18],
+      ['gargoyle', 4150, 0, 22],
     ],
     biscuits: [
       [152, -24],
-      [315, -110],
       [495, -157],
-      [579, -116],
       [665, -201],
-      [905, -24],
       [1040, -177],
-      [1080, -197],
       [1294, -232],
       [1656, -110],
-      [1850, -110],
       [2035, -156],
-      [2198, -110],
+      [2512, -110],
+      [2678, -161],
+      [3057, -110],
+      [3420, -186],
+      [3770, -175],
+      [4150, -110],
     ],
   },
 ]
@@ -603,6 +655,16 @@ function moveEnemy(e: Enemy, t: number) {
     e.facing = Math.cos(angle) < 0 ? -1 : 1
     return
   }
+  if (e.kind === 'serpent') {
+    const phase = (t + e.start * 0.013) % 2.65
+    e.y = e.homeY - (phase < 1.26 ? e.range * Math.sin((phase * Math.PI) / 1.26) : 0)
+    return
+  }
+  if (e.kind === 'specter') {
+    e.x = e.start + e.range * Math.sin(t * 3)
+    e.y = e.homeY - 76 + 72 * Math.cos(t * 2.7 + e.start)
+    return
+  }
   if (e.fleeing) {
     e.x += e.facing * 165 * dt
     e.y -= 290 * dt
@@ -611,7 +673,14 @@ function moveEnemy(e: Enemy, t: number) {
   }
   const phase = t * 2 + e.start
   const flight = e.kind === 'gull' || e.kind === 'bat' || e.kind === 'pigeon'
-  const stride = e.kind === 'worm' ? phase * 0.53 : e.kind === 'gear' ? phase * 1.35 : phase
+  const stride =
+    e.kind === 'worm'
+      ? phase * 0.53
+      : e.kind === 'gear'
+        ? phase * 1.35
+        : e.kind === 'gargoyle'
+          ? phase * 1.95
+          : phase
   e.x = e.start + e.range * Math.sin(stride)
   e.facing = Math.cos(stride) < 0 ? -1 : 1
   if (flight) {
@@ -643,6 +712,8 @@ export const dt = 1 / 120
 const fireDurationTicks = Math.round(2.75 / dt)
 const shotSpeed = 600,
   ballGravity = 1250
+// The muzzle of the salt gun, relative to the player's feet.
+export const saltMuzzle = { x: 32, y: -15 }
 const saltDurationTicks = Math.round(3 / dt)
 export const passageDuration = { rewind: 5.4, forward: 2.25, bridge: 4.5 }
 export const stageLives = 3
@@ -657,6 +728,8 @@ export class Run {
   kite = 0
   private departed = false
   passage?: { kind: keyof typeof passageDuration; age: number }
+  // Traffic is not an enemy: no stomp, targeting or horn response.
+  scooters: (ScooterRoute & { x: number })[] = []
   bikeDock?: number
   honkedAt = -Infinity
   get nearbyDock() {
@@ -687,8 +760,11 @@ export class Run {
   private kickRequested = false
   crystals: Item[] = []
   private saltTicks = 0
-  private nextLaunch = 0
-  shards: { x: number; y: number; target?: Enemy; direction: number; age: number }[] = []
+  private lastLaunch = -Infinity
+  get recoil() {
+    return Math.max(0, 1 - (this.clock - this.lastLaunch) / 0.12)
+  }
+  shards: { x: number; readonly y: number; readonly direction: number; ticks: number }[] = []
   get saltPower() {
     return this.saltTicks / saltDurationTicks
   }
@@ -740,9 +816,10 @@ export class Run {
   spawn() {
     this.crystals = (this.stage.crystals ?? []).map(([x, y]) => ({ x, y, taken: false }))
     this.saltTicks = 0
-    this.nextLaunch = 0
+    this.lastLaunch = -Infinity
     this.shards = []
     this.honkedAt = -Infinity
+    this.scooters = (this.stage.biclown?.traffic ?? []).map((route) => ({ ...route, x: route.from }))
     this.bikeDock = this.stage.biclown?.pickup
     this.lastSpring = undefined
     this.fireballs = (this.stage.fireballs ?? []).map(([x, y]) => ({ x, y, taken: false }))
@@ -814,68 +891,45 @@ export class Run {
     }
   }
   private launchShard() {
-    if (this.clock < this.nextLaunch) return
-    this.nextLaunch = this.clock + 0.16
-    // A rapid second shot seeks the next enemy, not the one already targeted.
-    let target: Enemy | undefined
-    let range = Infinity
-    for (const e of this.enemies) {
-      if (e.dead || e.fleeing || (e.x - this.x) * this.face <= 0) continue
-      if (this.shards.some((shot) => shot.target === e)) continue
-      const distance = Math.hypot(e.x - this.x, e.y - this.y)
-      if (distance > 282) continue
-      // Prefer armor even over a closer ordinary enemy; otherwise use distance.
-      if (target && armored(e.kind) !== armored(target.kind)) {
-        if (!armored(e.kind)) continue
-      } else if (distance >= range) continue
-      target = e
-      range = distance
-    }
-    const shot = { x: this.x + this.face * 12, y: this.y - 19, target, direction: this.face, age: 0 }
-    this.shards.push(shot)
-    this.emit('launch', shot.x, shot.y)
+    if (this.clock - this.lastLaunch < 0.16) return
+    this.lastLaunch = this.clock
+    const x = this.x + this.face * saltMuzzle.x,
+      y = this.y + saltMuzzle.y
+    this.shards.push({ x, y, direction: this.face, ticks: 0 })
+    this.emit('launch', x, y)
   }
   private advanceShards() {
-    const step = 560 * dt
     for (let i = this.shards.length - 1; i >= 0; i--) {
       const shot = this.shards[i]
+      // On the first tick include the length of the barrel for point-blank shots.
+      const from = shot.x - (shot.ticks === 0 ? shot.direction * saltMuzzle.x : 0)
+      shot.x += shot.direction * 560 * dt
+      shot.ticks++
+      const left = Math.min(from, shot.x),
+        right = Math.max(from, shot.x)
       const boss = this.count
-      if (boss) {
-        const delta = (boss.x - shot.x) * shot.direction
-        shot.x += step * shot.direction
-        shot.y += Math.max(-step, Math.min(step, -30 - shot.y))
-        if (delta >= -25 && delta < step + 22 && shot.y >= -boss.height - 8) {
-          this.shards.splice(i, 1)
-          if (!this.damageCount(boss)) this.emit('block', shot.x, shot.y)
-          else return
-        } else if (delta < -25) this.shards.splice(i, 1)
+      if (boss && boss.x >= left - 22 && boss.x <= right + 22 && shot.y >= -boss.height - 4 && shot.y <= 4) {
+        this.shards.splice(i, 1)
+        if (this.damageCount(boss)) return
+        this.emit('block', shot.x, shot.y)
         continue
       }
-      if (shot.target?.dead) shot.target = undefined
-      if (!shot.target) {
-        shot.x += step * shot.direction
-        shot.age += dt
-        // A straight shot can still meet an enemy moving across its path.
-        shot.target = this.enemies.find(
-          (e) => !e.dead && !e.fleeing && Math.hypot(e.x - shot.x, e.y - 14 - shot.y) <= 12,
-        )
-        if (!shot.target) {
-          if (shot.age >= 0.5) this.shards.splice(i, 1)
-          continue
-        }
+      const hit = this.enemies.find((e) => {
+        if (e.dead || e.fleeing) return false
+        const dx = Math.max(0, left - e.x, e.x - right),
+          dy = shot.y - e.y
+        if (e.kind === 'wasp')
+          return (
+            (dx <= 23 && dy >= -28 && dy <= 2) ||
+            (dx <= rotor.radius && Math.abs(dy + rotor.height) <= rotor.halfThickness + 4)
+          )
+        return dx <= 15 && dy >= (armored(e.kind) ? -35 : -25) && dy <= 4
+      })
+      if (hit) {
+        hit.dead = true
+        this.emit('shatter', hit.x, hit.y - 14)
       }
-      const e = shot.target
-      const dx = e.x - shot.x,
-        dy = e.y - 14 - shot.y
-      const distance = Math.hypot(dx, dy)
-      if (distance <= step + 12) {
-        e.dead = true
-        this.shards.splice(i, 1)
-        this.emit('shatter', e.x, e.y - 14)
-      } else {
-        shot.x += (step * dx) / distance
-        shot.y += (step * dy) / distance
-      }
+      if (hit || shot.ticks >= 0.5 / dt) this.shards.splice(i, 1)
     }
   }
   private damageCount(boss: Count) {
@@ -1071,6 +1125,14 @@ export class Run {
       if (this.support === p || (this.carrier === p && !axis)) this.x += dx
     }
   }
+  // Clearance under each die, shared by the animation and collision checks.
+  get presses() {
+    return (this.stage.presses ?? []).map(([x, offset]) => {
+      const phase = (this.clock + offset) % 2.4
+      const lift = Math.min(1, Math.max(0, (phase - 0.58) / 0.44), Math.max(0, (2.4 - phase) / 0.32))
+      return { x, clearance: Math.round(104 * lift * lift), phase }
+    })
+  }
   // The foam at the base warns of the next wave. Both drawing and collision
   // use the same height, including while it recedes.
   get waves() {
@@ -1206,6 +1268,8 @@ export class Run {
     this.collect(this.fireballs, 'ignite')
     if (
       this.y > 52 ||
+      (this.stage.presses &&
+        this.presses.some((p) => Math.abs(p.x - this.x) < 37 && this.y - 32 < -p.clearance)) ||
       (this.stage.waves &&
         this.waves.some((w) => w.height > 4 && Math.abs(w.x - this.x) < 19 && this.y > w.y - w.height))
     ) {
@@ -1227,8 +1291,30 @@ export class Run {
       if (this.wait) return
     }
     this.advanceShards()
+    for (const rider of this.scooters) {
+      if (rider.x <= rider.to || (rider.x === rider.from && (this.x < rider.trigger || this.x > rider.from)))
+        continue
+      rider.x -= rider.speed * dt
+      const dx = Math.abs(this.x - rider.x)
+      if (rider.x > rider.to && this.y >= -45 && this.y < 24 && dx <= (this.onBike ? 34 : 22)) {
+        this.fall()
+        return
+      }
+    }
     for (const e of this.enemies) {
       if (e.dead || e.fleeing) continue
+      if (e.kind === 'serpent' || e.kind === 'specter' || e.kind === 'gargoyle') {
+        const serpent = e.kind === 'serpent'
+        if (
+          Math.abs(this.x - e.x) < (serpent ? 22 : 24) &&
+          this.y > e.y - (serpent ? 17 : 36) &&
+          this.y < (serpent ? 25 : e.y + 29)
+        ) {
+          this.fall()
+          return
+        }
+        continue
+      }
       if (e.kind === 'wasp') {
         if (touchesWasp(Math.abs(this.x - e.x), this.y - e.y)) {
           this.fall()
@@ -1246,14 +1332,18 @@ export class Run {
             ? 31
             : 20
       if (e.kind === 'fish' && e.y - height >= channelY) continue
+      // A worm's low, segmented tail extends beyond the usual stomp box.
+      // Count a landing even when the sand caught our feet on this same tick.
+      const ontoWorm = e.kind === 'worm' && oldY < e.y && this.vy >= 0
       if (
-        Math.abs(this.x - e.x) > (this.onBike ? 26 : 19) ||
+        Math.abs(this.x - e.x) > (ontoWorm ? 27 : this.onBike ? 26 : 19) ||
         this.y < e.y - height ||
         this.y > e.y + (this.onBike ? 40 : 24)
       )
         continue
-      if (oldY <= e.y - 14 && this.vy >= 0 && !this.onPitch && !armored(e.kind)) {
+      if (ontoWorm || (oldY <= e.y - 14 && this.vy >= 0 && !this.onPitch && !armored(e.kind))) {
         e.dead = true
+        this.support = undefined
         this.vy = -285
         this.spring = true
         this.emit('stomp', e.x, e.y - 10)

@@ -157,3 +157,35 @@ export function factory(view: number, h: number, y: number, maxCam: number) {
     }
   }
 }
+
+// Reciprocating biscuit cutters. The bottom of the die is the collision edge.
+export function cutter(x: number, clearance: number, phase: number) {
+  at(x, 0, () => {
+    const edge = -clearance
+    for (const side of [-1, 1]) {
+      const a = side * 15
+      r(a - 6, -340, 12, 340 + edge - 18, shade)
+      r(a - 4, -312, 7, 312 + edge - 18, '#8a7a69')
+      r(a - 3, -312, 2, 312 + edge - 18, cream)
+      for (let y = edge - 42; y > -276; y -= 32) r(a - 5, y, 10, 5, iron)
+    }
+    r(-32, -300, 64, 139, shade)
+    r(-28, -295, 56, 126, iron)
+    r(-37, -176, 74, 12, shade)
+    r(-34, -175, 68, 4, cream)
+    flywheel(0, -181, 21, (phase * Math.PI * 2) / 2.4)
+    r(-32, edge - 32, 64, 29, shade)
+    r(-29, edge - 29, 58, 18, '#a78250')
+    r(-28, edge - 29, 56, 3, cream)
+    for (let i = -26; i <= 18; i += 11)
+      poly(iron, i, edge - 11, i + 6, edge - 11, i + 12, edge - 24, i + 6, edge - 24)
+    r(-28, edge - 9, 56, 6, '#ac9780')
+    for (let i = -27; i <= 23; i += 6) r(i, edge - 5, 4, 5, cream)
+    if (phase < 0.32)
+      for (const side of [-1, 1])
+        for (let i = 0; i < 6; i++) {
+          const d = phase / 0.32
+          dot(side * (24 + d * (i * 6 + 5)), -Math.sin(d * Math.PI) * (5 + i * 2), round(3 * (1 - d)), cream)
+        }
+  })
+}

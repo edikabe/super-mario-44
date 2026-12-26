@@ -40,8 +40,14 @@ function resize() {
   // Layout size, not the scaled rectangle Safari reports while zoomed.
   const display = $('#display')
   const ratio = display.clientWidth / display.clientHeight
-  w = canvas.width = portable ? 448 : round(Math.max(360, Math.min(575, ratio * 460), ratio * 360))
-  h = canvas.height = portable ? 336 : round(w / ratio)
+  // Same playfield on every device. Only the wide touch title follows the viewport.
+  if (mode === 'menu') {
+    w = canvas.width = touch ? round(Math.max(360, Math.min(575, ratio * 460), ratio * 360)) : 576
+    h = canvas.height = touch ? round(w / ratio) : 432
+  } else {
+    w = canvas.width = 448
+    h = canvas.height = 336
+  }
   const p = display.clientWidth / w
   $('main').style.setProperty('--p', p + 'px')
   if (mode !== 'menu') {
@@ -108,7 +114,7 @@ function pauseControls() {
   const pad = usingPad && padId ? labels(padId) : undefined
   const controls = $('#controls')
   const action = run.saltPower
-    ? 'Lancer le sel'
+    ? 'Fusil à sel'
     : run.onPitch
       ? run.fireReady
         ? 'Tir de feu'
@@ -350,11 +356,13 @@ $('#screen').onclick = async () => {
   if (document.fullscreenElement) await document.exitFullscreen()
   else await document.documentElement.requestFullscreen().catch(() => {})
 }
-document.onfullscreenchange = () =>
+document.onfullscreenchange = () => {
   $('#screen').setAttribute(
     'aria-label',
     document.fullscreenElement ? 'Quitter le plein écran' : 'Plein écran',
   )
+  fitScreen()
+}
 window.onblur = () => {
   resetInput()
   if (mode === 'playing') pause()

@@ -6,4 +6,4 @@
 
 **Affiches.** Le [Petit Écolier de Firmin Bouisset](https://patrimonia.nantes.fr/fiches-encyclopediques/lu/) est diffusé de 1897 à 1930. Pour les lettrages et les bordures, les initiales rouges sur fond crème et les volutes viennent de la [maquette de Mucha](https://nantesmetropole.cache.ephoto.fr/link/3c9igq/kpl1cp25lguhvj4.jpg) pour le [calendrier LU de 1897](https://patrimonia.nantes.fr/fiches-encyclopediques/lu-et-les-artistes/), et non d’une affiche photographiée dans l’usine en 1909.
 
-**Libertés du jeu.** L’horloge magique, les machines servant de plateformes et le voyage temporel sont inventés.
+**Libertés du jeu.** L’horloge magique, les tapis servant de plateformes, les quatre presses à esquiver et le voyage temporel sont inventés.

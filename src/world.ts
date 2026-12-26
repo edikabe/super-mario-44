@@ -1,10 +1,10 @@
-import { factory } from './factory.ts'
+import { factory, cutter } from './factory.ts'
 import { prologue, grain, silver, portal, returnToColour } from './film.ts'
 import { courtyard } from './count.ts'
 import { drawCount } from './count-art.ts'
-import { bikeHint, cycleLane, cyclist, stations } from './biclown.ts'
+import { bikeHint, cycleLane, cyclist, stations, traffic } from './biclown.ts'
 import { drawEnemy } from './enemies.ts'
-import { channelY, type Place, type Platform, type Run } from './game.ts'
+import { channelY, saltMuzzle, type Place, type Platform, type Run } from './game.ts'
 export interface Particle {
   x: number
   y: number
@@ -42,42 +42,81 @@ import { brevin, cargo, surf } from './coast.ts'
 
 import { finale, curtainCall } from './finale.ts'
 import { moat } from './douves.ts'
-function saltCrystal(x: number, y: number, t: number) {
-  at(x, y + Math.sin(4 * t) * 3, () => {
-    dot(0, 0, 16, '#69ffff48')
-    // A faceted cube with two small salt crystals growing from its base.
-    poly(ink, -10, -6, 0, -13, 11, -6, 11, 7, 0, 13, -10, 7)
-    poly('#009ed7', -8, -5, 0, -10, 9, -5, 9, 6, 0, 11, -8, 6)
-    poly('#8dffff', -8, -5, 0, 0, 0, 11, -8, 6)
-    poly('#ebffff', -8, -5, 0, -10, 9, -5, 0, 1)
-    r(0, 0, 2, 9, white)
-    for (const side of [-1, 1]) {
-      const x = side * 9
-      poly(ink, x - 6, 8, x + side * 2, 0, x + 6, 8, x, 13)
-      poly('#9cffff', x - 4, 8, x + side * 2, 3, x + 4, 8, x, 11)
-      r(x - 1, 6, 3, 3, white)
+// Toy blunderbuss with a glass salt shaker on top. The loose pickup and the
+// equipped version share the same silhouette; (0,0) is the muzzle.
+function saltGun(held: boolean) {
+  const brass = '#ffad25',
+    wood = '#ac4627',
+    ice = '#42e9ff'
+  // Stock and grip
+  r(-38, -3, 8, 12, ink)
+  r(-34, -3, 21, 9, ink)
+  r(-28, 3, 7, 7, ink)
+  r(-36, -1, 7, 7, wood)
+  r(-34, -1, 15, 4, '#ff762c')
+  r(-35, -1, 10, 2, brass)
+  r(-26, 5, 3, 3, wood)
+  // Powder-blue shaker, heaped with coarse white salt
+  r(-17, -14, 11, 13, ink)
+  r(-16, -16, 9, 4, ink)
+  r(-15, -14, 7, 2, brass)
+  r(-15, -11, 7, 8, '#0985c5')
+  r(-15, -9, 5, 5, ice)
+  r(-14, -10, 2, 5, white)
+  r(-11, -9, 2, 2, white)
+  // Barrel and flared orange bell
+  r(-24, -5, 22, 10, ink)
+  r(-22, -3, 19, 6, '#24538c')
+  r(-21, -3, 16, 2, ice)
+  r(-21, -4, 3, 7, brass)
+  r(-7, -6, 7, 12, ink)
+  r(-5, -4, 3, 8, '#ff6423')
+  r(-5, -4, 3, 3, '#ffdc51')
+  if (held)
+    for (const x of [-29, -16]) {
+      r(x, 1, 9, 8, ink)
+      r(x + 1, 2, 6, 5, '#c1d9ff')
+      r(x + 1, 2, 6, 3, white)
     }
-    sparkle(-8, -9, round(3 + 2 * Math.sin(6 * t)))
-    sparkle(10, 0, round(2 - 2 * Math.sin(6 * t)))
+}
+function saltPickup(x: number, y: number, t: number) {
+  at(x, y + Math.sin(4 * t) * 3, () => {
+    dot(0, 0, 21, '#39faff50')
+    dot(0, 0, 16, '#ebffff70')
+    at(19, 3, () => saltGun(false))
+    sparkle(-12, -10, round(3 + 2 * Math.sin(6 * t)))
+    sparkle(15, 9, round(3 - 2 * Math.sin(6 * t)))
   })
 }
-function shard(x: number, y: number) {
-  poly(ink, x - 6, y, x, y - 8, x + 6, y, x, y + 8)
-  poly('#24cfff', x - 4, y, x, y - 6, x + 4, y, x, y + 6)
-  r(x - 1, y - 3, 2, 5, '#edffff')
-}
-function saltEffect(run: Run, t: number) {
-  if (run.saltPower > 0) {
-    const x = run.x - run.face * 23,
-      y = run.y - 25 + Math.sin(t * 5) * 3
-    dot(x, y, 8, '#23edff64')
-    shard(x, y)
+function saltEffect(run: Run) {
+  if (run.saltPower) {
+    at(
+      run.x,
+      run.y + saltMuzzle.y,
+      () => {
+        at(saltMuzzle.x - round(run.recoil * 4), 0, () => saltGun(true))
+      },
+      run.face,
+      1,
+    )
   }
-  for (const { x, y, target, direction } of run.shards) {
-    const angle = target ? Math.atan2(target.y - 14 - y, target.x - x) : direction === 1 ? 0 : Math.PI
-    for (let i = 1; i <= 5; i++)
-      dot(x - Math.cos(angle) * i * 5, y - Math.sin(angle) * i * 5, 6 - i, i % 2 ? '#7dfcff' : '#dfffff')
-    shard(x, y)
+  for (const { x, y, direction, ticks } of run.shards) {
+    at(
+      x,
+      y,
+      () => {
+        if (ticks < 7) sparkle(-4, 0, 9 - ticks)
+        for (let i = 1; i <= Math.min(5, ticks); i++) {
+          r(-i * 5 - 2, -1, 5, 3, i % 2 ? '#75faff' : '#dfffff')
+          r(-i * 5, i % 2 ? -4 : 4, 2, 2, white)
+        }
+        poly(ink, -7, 0, 0, -6, 8, 0, 0, 6)
+        poly('#24cfff', -5, 0, 0, -4, 6, 0, 0, 4)
+        r(-3, -2, 6, 3, '#edffff')
+      },
+      direction,
+      1,
+    )
   }
 }
 function vehicle(p: Platform, t: number) {
@@ -275,7 +314,7 @@ export function world(run: Run, w: number, h: number, base: number) {
               ? moat(w, h, base, maxCam)
               : i === 'beaujoire'
                 ? stadium(run, w, h, base, maxCam)
-                : backdrop(i, w, h, base)
+                : backdrop(i, w, h, base, maxCam)
   function periodInks(draw: () => void) {
     if (historic) withPalette(silver, draw)
     else draw()
@@ -334,6 +373,9 @@ export function world(run: Run, w: number, h: number, base: number) {
           poly(white, 1, -6, 8, 0, 1, 7)
         })
       }
+      if (historic)
+        for (const p of run.presses)
+          if (p.x > cam - 60 && p.x < cam + w + 60) cutter(p.x, p.clearance, p.phase)
       if (historic && run.stage.end - cam < w + 50) portal(run.stage.end + 50, t, forward)
       let feetY = run.y
       periodInks(() => {
@@ -372,11 +414,12 @@ export function world(run: Run, w: number, h: number, base: number) {
         }
       })
       for (const b of run.items) if (!b.taken) biscuit(b.x, b.y, t)
-      for (const c of run.crystals) if (!c.taken && Math.abs(c.x - run.x) < w) saltCrystal(c.x, c.y, t)
+      for (const c of run.crystals) if (!c.taken && Math.abs(c.x - run.x) < w) saltPickup(c.x, c.y, t)
       periodInks(() => {
         if (run.onPitch) defenders(run)
         else for (const e of run.enemies) if (!e.dead && e.kind !== 'fish') drawEnemy(e, run.clock)
       })
+      if (run.scooters.length) traffic(run)
       if (run.support && !forward) oval(run.x, run.y, run.onBike ? 26 : 13, 2, '#17284499')
       if (!run.wait && !run.gameOver && run.onBike) cyclist(run, t)
       else if (forward) {
@@ -398,10 +441,11 @@ export function world(run: Run, w: number, h: number, base: number) {
                 : 'idle',
           2,
           i,
+          !!run.saltPower,
         )
       if (run.finished) curtainCall(run, t, arrival)
       if (run.stage.biclown) bikeHint(run, actionKey)
-      if (!run.wait && !run.gameOver && (run.saltPower || run.shards.length)) saltEffect(run, t)
+      if (!run.wait && !run.gameOver && (run.saltPower || run.shards.length)) saltEffect(run)
       for (const e of effects) sparkle(e.x, e.y, Math.ceil(e.life * 4), e.color)
     })
     if (historic) {

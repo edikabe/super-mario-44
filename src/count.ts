@@ -1,6 +1,6 @@
 // The count commits to each attack. Neither jumping nor firing can retime it.
 type Pose = 'entrance' | 'raise' | 'cast' | 'brace' | 'rush' | 'stunned' | 'hurt' | 'defeat' | 'gone'
-export const courtyard = { left: 2300, right: 2610 }
+export const courtyard = { left: 4280, right: 4590 }
 const wall = 32
 export class Count {
   pose: Pose = 'entrance'

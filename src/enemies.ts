@@ -319,9 +319,85 @@ function spikes(y: number) {
   r(-11, y - 1, 23, 3, ink)
   r(-10, y - 1, 21, 1, '#d7f0ff')
 }
+// Stone sentries, lantern ghosts and long-necked beasts of the moat.
+function gargoyle(t: number) {
+  const gray = '#968faf',
+    stone = '#56537b'
+  for (const s of [-1, 1]) {
+    const x = s * 7 + round(Math.sin(t * 13) * 2)
+    r(x - 5, -7, 11, 7, ink)
+    r(x - 3, -6, 7, 4, gray)
+    poly(ink, s * 5, -9, s * 18, -25, s * 16, -11, s * 12, -12, s * 10, -8)
+    poly(stone, s * 8, -11, s * 16, -21, s * 14, -13, s * 12, -14)
+    poly(ink, s * 3, -17, s * 12, -29, s * 10, -16)
+    poly(white, s * 6, -19, s * 10, -25, s * 9, -19)
+  }
+  oval(0, -11, 11, 9, ink)
+  oval(0, -11, 9, 7, stone)
+  r(-9, -21, 19, 14, ink)
+  r(-7, -20, 15, 11, gray)
+  for (const x of [-5, 3]) {
+    dot(x, -16, 3, ink)
+    dot(x, -16, 2, '#ff4320')
+    r(x, -17, 1, 2, '#ffea58')
+    r(x, -11, 2, 4, white)
+  }
+  spikes(-19)
+  r(-3, -14, 5, 3, stone)
+  r(-3, -14, 4, 1, white)
+}
+function specter(t: number) {
+  dot(0, -16, 20, '#8fe7ff31')
+  dot(0, -17, 15, '#2baadc66')
+  dot(0, -17, 12, ink)
+  dot(0, -17, 10, '#4fdfea')
+  for (let i = -10; i < 11; i++) {
+    const length = 12 + round(3 * Math.sin(i * 0.65 + t * 7))
+    r(i, -17, 1, length + 4, ink)
+    r(i, -17, 1, length + 2, '#54c8e3')
+    r(i, -16, 1, length - 3, '#b3fffb')
+  }
+  oval(0, -17, 8, 7, '#e1fff6')
+  for (const s of [-1, 1]) {
+    const y = -11 + round(Math.sin(6 * t) * 2)
+    dot(12 * s, y, 4, ink)
+    dot(12 * s, y, 3, '#a2fbff')
+    r(4 * s - 2, -21, 4, 7, ink)
+    r(s * 4, -19, 1, 3, '#ff5dbf')
+  }
+  oval(0, -10, 2, 3, ink)
+}
+function serpent(e: Enemy, t: number) {
+  const sea = '#1e9c92',
+    aqua = '#60e2b9'
+  for (let y = 21; y > e.y + 4; y -= 8) {
+    const x = e.x + round(3 * Math.sin(y * 0.08 + t * 7))
+    oval(x, y, 9, 7, ink)
+    oval(x, y, 7, 5, sea)
+    r(x - 4, y - 2, 3, 4, aqua)
+  }
+  at(e.x, e.y, () => {
+    for (const s of [-1, 1]) {
+      poly(ink, 6 * s, -4, 18 * s, -20, 16 * s, 2)
+      poly(sea, 8 * s, -2, 16 * s, -15, 14 * s, 0)
+      dot(7 * s, -9, 7, ink)
+      dot(7 * s, -9, 5, '#ffdf67')
+      r(7 * s - 2, -12, 3, 7, ink)
+    }
+    oval(0, 0, 15, 10, ink)
+    oval(0, 0, 13, 8, sea)
+    oval(0, 1, 10, 6, '#761b54')
+    for (const x of [-7, -2, 4]) poly(white, x, -4, x + 4, -4, x + 2, 2)
+    r(-6, 4, 12, 2, aqua)
+  })
+  oval(e.x, 25, 22, 4, '#273859')
+  oval(e.x, 23, 17, 2, '#67b6da')
+  for (let i = 0; i < 7; i++) dot(e.x - 16 + i * 5, 18 - 6 * Math.sin(i + t * 8), 2, white)
+}
 export function drawEnemy(e: Enemy, t: number) {
   const kind = e.kind
   if (kind === 'wasp') return wasp(e, t)
+  if (kind === 'serpent') return serpent(e, t)
   if (kind === 'shrimp' || kind === 'fish') return drawSwimmer(e, t)
   scaledSprite(e.x, e.y, 1.25, () =>
     at(
@@ -335,6 +411,10 @@ export function drawEnemy(e: Enemy, t: number) {
           return
         }
         switch (kind) {
+          case 'gargoyle':
+            return gargoyle(t)
+          case 'specter':
+            return specter(t)
           case 'cone':
             poly(ink, -10, -2, -3, -23, 3, -23, 10, -2)
             poly('#ff571e', -8, -2, -2, -21, 2, -21, 8, -2)

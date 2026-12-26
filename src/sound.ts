@@ -13,7 +13,7 @@ const sounds = {
   breakArmor: [310, 38, 0.42],
   jump: [355, 680, 0.1],
   crystal: [770, 2190, 0.24],
-  launch: [1310, 335, 0.12],
+  launch: [690, 92, 0.09],
   shatter: [590, 53, 0.22],
   biscuit: [950, 1570, 0.13],
   spring: [230, 1130, 0.27],

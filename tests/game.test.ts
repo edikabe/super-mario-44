@@ -5,6 +5,7 @@ import {
   channelY,
   dt,
   passageDuration,
+  saltMuzzle,
   Run,
   stages,
   total,
@@ -44,16 +45,29 @@ function traverse(useCrystals: boolean) {
     [218, 376, 688, 970, 1207, 1391, 1618, 1805, 2015, 2224, 2608],
     [459, 629, 807, 1163, 1340, 1758, 1948],
     [239, 476, 727, 967, 1215, 1457, 1697, 1947, 2130],
-    [242, 655, 956, 1360, 1638, 1910, 2180, 2440, 2844, 3218],
-    [218, 356, 512, 719, 923, 1304, 1495, 1680, 1860, 2066, 2230],
-    [235, 413, 599, 1205, 1385, 1582, 1776, 1956, 2120],
+    [242, 655, 956, 1360, 1660, 1938, 2210, 2480, 2740, 3040, 3444, 3818],
+    [
+      218, 356, 512, 668, 923, 1304, 1495, 1680, 1860, 2066, 2648, 2800, 2946, 3135, 3332, 3744, 3935, 4495,
+      4678,
+    ],
+    [235, 413, 599, 1205, 1385, 1582, 1776, 1956, 2438, 2611, 2788, 2988, 3164, 3516, 3696, 4074],
   ]
   const events: GameEvent[] = []
   const game = new Run((e) => events.push(e))
-  let armoredHits = 0
+  const armoredHits = new Set<string>()
+  // Wait on safe ground for the cutters to rise and the spirits to pass.
+  const waits: [number, number, number][] = [
+    [8, 2250, 228],
+    [8, 2440, 39],
+    [8, 4120, 205],
+    [8, 4295, 12],
+    [9, 2210, 243],
+    [9, 3860, 142],
+  ]
+  let idle = 0
   for (
     let i = 0;
-    i < (185 + passageDuration.bridge + passageDuration.rewind + passageDuration.forward) / dt &&
+    i < (230 + passageDuration.bridge + passageDuration.rewind + passageDuration.forward) / dt &&
     !game.finished;
     i++
   ) {
@@ -62,6 +76,7 @@ function traverse(useCrystals: boolean) {
       assert.equal(game.falls, 0, 'courtyard')
       continue
     }
+    if (waits[0]?.[0] === game.index && game.x >= waits[0][1]) idle = waits.shift()![2]
     const route = jumps[game.index]
     if (game.x >= route[0]) {
       game.jump()
@@ -76,16 +91,17 @@ function traverse(useCrystals: boolean) {
     const previous = game.stage
     const enemies = game.enemies
     const items = game.items
-    game.tick(stay ? 0 : 1, true)
+    game.tick(stay || idle > 0 ? 0 : 1, true)
+    if (idle > 0) idle--
     if (game.stage !== previous) {
       if (previous.place === 'machines' && useCrystals) {
         // Even with continuous volleys, the first and last wasps must be dodged on this route.
         assert.deepEqual(
           enemies.filter((e) => !e.dead).map((e) => e.start),
-          [343, 1631],
+          [343, 879, 1418, 1631],
         )
       }
-      armoredHits += enemies.filter((e) => armored(e.kind) && e.dead).length
+      for (const e of enemies) if (armored(e.kind) && e.dead) armoredHits.add(e.kind)
       assert.ok(
         items.every((b) => b.taken),
         previous.name,
@@ -96,8 +112,8 @@ function traverse(useCrystals: boolean) {
   assert.ok(game.finished)
   assert.ok(game.perfect)
   assert.equal(game.count?.hits, 3)
-  assert.equal(events.slice(0, events.indexOf('duel')).filter((e) => e === 'crystal').length, 10)
-  assert.equal(armoredHits, useCrystals ? 15 : 0)
+  assert.equal(events.slice(0, events.indexOf('duel')).filter((e) => e === 'crystal').length, 8)
+  assert.deepEqual(armoredHits, new Set(useCrystals ? ['crab', 'gear', 'wasp', 'roller'] : []))
   assert.equal(events.filter((e) => e === 'shower').length, 1)
   assert.equal(events.filter((e) => e === 'kite').length, 1)
   assert.equal(events.filter((e) => e === 'horn').length, 1)
@@ -115,8 +131,8 @@ test('all ten scenes and 132 biscuits are reachable without firing a crystal', (
 })
 test('all 132 biscuits are reachable while shooting and dodging the remaining wasps', () => {
   const events = traverse(true)
-  assert.equal(events.filter((e) => e === 'crystal').length, 13)
-  assert.ok(events.filter((e) => e === 'shatter').length > 15)
+  assert.equal(events.filter((e) => e === 'crystal').length, 11)
+  assert.equal(events.filter((e) => e === 'shatter').length, 11)
 })
 
 test('a collision with the first sand worm preserves biscuits and cannot duplicate them', () => {
@@ -653,6 +669,36 @@ test('a descending container cannot catch a player who started below the roof', 
   assert.equal(game.support, undefined)
 })
 
+test('a short landing on the first worm’s body bounces instead of losing a heart', () => {
+  const game = new Run()
+  for (let i = 0; i < 60 && game.x < 119; i++) game.tick(1, true)
+  game.jump()
+  for (let i = 0; i < 120 && !game.enemies[0].dead && !game.falls; i++) game.tick(1, true)
+  assert.equal(game.lives, 3)
+  assert.ok(game.enemies[0].dead)
+  assert.ok(game.vy < 0)
+})
+
+test('both ends of either sand worm can be stomped down to the last airborne tick', () => {
+  for (const index of [0, 1])
+    for (const offset of [-24, -12, 0, 12, 24])
+      for (const height of [2, 7, 13, 16]) {
+        const game = new Run()
+        const worm = game.enemies.filter((e) => e.kind === 'worm')[index]
+        game.tick(0, false)
+        game.support = undefined
+        game.x = worm.x + offset
+        game.y = worm.y - height
+        game.vy = 360
+        game.tick(0, true)
+        assert.ok(
+          worm.dead && game.vy < 0 && !game.support,
+          `worm=${index}, offset=${offset}, height=${height}`,
+        )
+        assert.equal(game.lives, 3)
+      }
+})
+
 test('sand worms stay on the sand, gulls dive, and both can be stomped', () => {
   for (const kind of ['worm', 'gull']) {
     const game = new Run()
@@ -784,7 +830,7 @@ test('the Biclown horn scares only pigeons within 96 px of the horn at that inst
   game.action()
   game.action()
   assert.ok(game.onBike)
-  game.x = 1940
+  game.x = 2240
   game.tick(0, false)
   const [near, far, high] = game.enemies.filter((e) => e.kind === 'pigeon' && Math.abs(e.x - game.x) > 200)
   const cone = game.enemies.find((e) => e.kind === 'cone')!
@@ -795,13 +841,112 @@ test('the Biclown horn scares only pigeons within 96 px of the horn at that inst
   high.y = -120
   game.action()
   assert.ok(near.fleeing && !far.fleeing && !high.fleeing && !cone.fleeing)
-  assert.ok(game.enemies.filter((e) => e.start >= 2000 && e.start <= 2050).every((e) => e.fleeing))
+  assert.ok(game.enemies.filter((e) => e.start >= 2300 && e.start <= 2350).every((e) => e.fleeing))
   const y = near.y
   for (let i = 0; i < 0.3 / dt; i++) game.tick(1, false)
   assert.ok(near.y < y - 60)
   assert.equal(game.falls, 0)
   game.spawn()
   assert.ok(game.enemies.every((e) => !e.fleeing))
+})
+
+test('Commerce: on foot or on the Biclown, both riders can be cleared without contact', () => {
+  for (const bike of [false, true])
+    for (const offset of [-5, 0, 5]) {
+      const game = new Run(
+        undefined,
+        stages.findIndex((s) => s.place === 'commerce'),
+      )
+      const lane = game.stage.biclown!
+      game.checkpoint = true
+      game.spawn()
+      const jumps = (
+        bike ? [1360, 1660, 1938, 2210, 2480, 2740, 3040] : [1380, 1695, 1974, 2242, 2516, 2770, 3060]
+      ).map((x) => x + offset)
+      for (let i = 0; i < 16 / dt && !game.falls && game.x < lane.dropoff; i++) {
+        if (game.x >= jumps[0]) {
+          game.jump()
+          jumps.shift()
+        }
+        if (bike && !game.onBike && game.x >= lane.pickup) game.action()
+        game.tick(1, true)
+      }
+      assert.ok(game.x >= lane.dropoff && game.falls === 0)
+      assert.equal(game.onBike, bike)
+      assert.equal(game.scooters.length, 2)
+      assert.ok(game.scooters.every((r) => r.x < game.x && r.speed > 244))
+      assert.ok(game.items.filter((b) => b.x >= lane.pickup && b.x < lane.dropoff).every((b) => b.taken))
+    }
+})
+
+test('Commerce: riders ignore the horn and salt, landing on them costs a heart', () => {
+  const game = new Run(
+    undefined,
+    stages.findIndex((s) => s.place === 'commerce'),
+  )
+  game.checkpoint = true
+  game.spawn()
+  game.x = game.stage.biclown!.pickup
+  game.action()
+  assert.ok(game.onBike)
+  const rider = game.scooters[0]
+  game.x = rider.trigger
+  for (let i = 0; i < 160 && rider.x > game.x + 85; i++) game.tick(0, false)
+  const before = rider.x
+  game.action()
+  game.shards.push({ x: rider.x - 4, y: -15, direction: 1, ticks: 1 })
+  game.tick(0, false)
+  assert.equal(game.shards.length, 1)
+  assert.equal(rider.x, before - rider.speed * dt)
+  game.support = undefined
+  game.x = rider.x
+  game.y = -46
+  game.vy = 280
+  game.tick(0, false)
+  assert.equal(game.lives, 2)
+  assert.ok(game.vy > 0)
+  for (let i = 0; i < 60; i++) game.tick(0, false)
+  assert.equal(game.x, game.stage.restart)
+  assert.ok(game.scooters.every((r) => r.x === r.from))
+})
+
+test('the LU cutters leave a walkable gap when raised and crush on contact', () => {
+  const game = new Run(
+    undefined,
+    stages.findIndex((s) => s.place === 'lu'),
+  )
+  game.passage = undefined
+  assert.equal(game.presses.length, 4)
+  for (const [x, offset] of game.stage.presses!) {
+    game.spawn()
+    game.x = x
+    game.clock = 1.5 - offset
+    game.tick(0, false)
+    assert.equal(game.wait, 0)
+    game.clock = 2.5 - offset
+    game.tick(0, false)
+    assert.ok(game.wait > 0)
+    game.lives = 3
+  }
+})
+
+test('the new castle monsters cannot be stomped; spirits and serpents leave a safe opening', () => {
+  for (const kind of ['serpent', 'specter', 'gargoyle']) {
+    const game = new Run(undefined, stages.length - 1)
+    const e = game.enemies.find((e) => e.kind === kind)!
+    const heights = []
+    for (let i = 0; i < 3 / dt; i++) {
+      game.tick(0, false)
+      heights.push(e.y)
+    }
+    if (kind !== 'gargoyle') assert.ok(Math.max(...heights) - Math.min(...heights) > 120)
+    game.x = e.x
+    game.y = e.y - (kind === 'serpent' ? 18 : 37)
+    game.support = undefined
+    game.vy = 600
+    game.tick(0, true)
+    assert.ok(!e.dead && game.lives === 2, kind)
+  }
 })
 
 test('three lives per stage, final fall freezes the run, retry resets only the current stage', () => {
@@ -841,7 +986,7 @@ test('spikes cost a life even when descending with an active crystal', () => {
   for (const kind of ['crab', 'gear', 'roller']) {
     const game = new Run(
       undefined,
-      stages.findIndex((s) => s.enemies.some(([k]) => k === kind)),
+      stages.findIndex((s) => s.crystals && s.enemies.some(([k]) => k === kind)),
     )
     for (let i = 0; game.passage && i < 6 / dt; i++) game.tick(0, false)
     const e = game.enemies.find((e) => e.kind === kind)!
@@ -860,54 +1005,111 @@ test('spikes cost a life even when descending with an active crystal', () => {
   }
 })
 
-test('a salt crystal can take down the gull behind the pickup at La Baule', () => {
-  const game = new Run()
-  game.x = 812
+function saltGun() {
+  const game = new Run(
+    undefined,
+    stages.findIndex((s) => s.place === 'guerande'),
+  )
+  game.x = game.crystals[0].x
   game.tick(0, false)
-  for (let i = 0; i < 32; i++) game.tick(-1, false)
-  const gull = game.enemies.find((e) => e.kind === 'gull')!
-  assert.ok(game.saltPower && game.face === -1 && Math.hypot(game.x - gull.x, game.y - gull.y) < 282)
+  assert.equal(game.saltPower, 1)
+  return game
+}
+
+test('the first salt gun is in Guérande, not on the beach', () => {
+  const beach = new Run()
+  assert.equal(beach.crystals.length, 0)
+  beach.action()
+  assert.equal(beach.shards.length, 0)
+  const game = saltGun()
+  assert.equal(game.score, 0)
   game.action()
-  assert.equal(game.shards.length, 1)
-  for (let i = 0; i < 80; i++) game.tick(0, false)
-  assert.ok(gull.dead, 'the gull survived a shot from within range')
+  for (let i = 0; i < 30; i++) game.tick(0, false)
+  assert.ok(game.enemies.find((e) => e.kind === 'crab')!.dead)
 })
 
-test('shards prioritize armor, then lock a different ordinary enemy in the same volley', () => {
-  const game = new Run()
-  game.x = 812
-  game.tick(0, false)
-  const gull = game.enemies[1],
-    crab = game.enemies[2]
-  gull.start = gull.x = 890
-  crab.start = crab.x = 1020
-  game.enemies = [gull, crab]
+test('a shot keeps its muzzle height and heading even if the player jumps and turns', () => {
+  const game = saltGun()
+  game.enemies = []
   game.action()
-  assert.equal(game.shards[0].target, crab)
-  for (let i = 0; i < 21; i++) game.tick(0, false)
+  const first = game.shards[0]
+  const origin = game.x + saltMuzzle.x
+  assert.equal(first.x, origin)
+  assert.equal(first.y, game.y + saltMuzzle.y)
+  game.jump()
+  for (let i = 0; i < 21; i++) game.tick(-1, true)
   game.action()
-  assert.equal(game.shards[1].target, gull)
-  for (let i = 0; i < 42; i++) game.tick(0, false)
-  assert.ok(gull.dead && crab.dead)
-})
-
-test('an unguided shard can hit an enemy that enters its path after the launch', () => {
-  const game = new Run()
-  game.x = 812
-  game.tick(0, false)
-  const worm = game.enemies[0]
-  worm.start = 1100
-  worm.x = 1100
-  worm.range = 32
-  game.enemies = [worm]
-  game.action()
-  assert.equal(game.shards[0].target, undefined)
-  for (let i = 0; i < 65; i++) game.tick(0, false)
-  assert.ok(worm.dead)
+  const second = game.shards[1],
+    high = game.y + saltMuzzle.y
+  assert.ok(high < first.y - 40)
+  const left = game.x - saltMuzzle.x
+  for (let i = 0; i < 25; i++) game.tick(1, true)
+  assert.ok(Math.abs(first.x - origin - 46 * 560 * dt) < 1e-6)
+  assert.ok(Math.abs(second.x - left + 25 * 560 * dt) < 1e-6)
+  assert.equal(first.y, saltMuzzle.y)
+  assert.equal(second.y, high)
+  for (let i = 0; i < 35; i++) game.tick(0, false)
   assert.equal(game.shards.length, 0)
 })
 
-test('a stationary volley cannot clear both crabs at La Baule, Guérande or the Navibus', () => {
+test('salt hits the first body in its path, without prioritizing armor or correcting a miss', () => {
+  const game = saltGun()
+  const gull = game.enemies.find((e) => e.kind === 'gull')!
+  const [crab, high] = game.enemies.filter((e) => e.kind === 'crab')
+  for (const [i, e] of [high, gull, crab].entries()) {
+    e.start = e.x = game.x + 60 + i * 77
+    e.y = e.homeY = i === 0 ? -60 : 0
+    e.range = 0
+  }
+  game.enemies = [crab, gull, high]
+  game.action()
+  for (let i = 0; i < 60; i++) game.tick(0, false)
+  assert.ok(gull.dead && !crab.dead && !high.dead)
+  game.action()
+  for (let i = 0; i < 60; i++) game.tick(0, false)
+  assert.ok(crab.dead && !high.dead)
+})
+
+test('a moving enemy can enter the line of fire after launch', () => {
+  const game = saltGun()
+  const crab = game.enemies.find((e) => e.kind === 'crab')!
+  crab.x = crab.start = game.x + 160
+  crab.range = 0
+  crab.y = crab.homeY = -54
+  game.action()
+  for (let i = 0; i < 12; i++) game.tick(0, false)
+  crab.y = crab.homeY = 0
+  for (let i = 0; i < 30; i++) game.tick(0, false)
+  assert.ok(crab.dead)
+  assert.equal(game.shards.length, 0)
+})
+
+test('an airborne salt shot can pass over the stunned count without curving down', () => {
+  const game = new Run(undefined, stages.length - 1)
+  game.x = courtyard.left + 79
+  for (let i = 0; i < 7 / dt && !game.saltPower; i++) {
+    if (game.count?.waves.some((x) => x > game.x && x - game.x < 62)) game.jump()
+    game.tick(0, true)
+  }
+  assert.ok(game.saltPower && game.count?.vulnerable)
+  game.jump()
+  for (let i = 0; i < 44; i++) game.tick(0, true)
+  game.action()
+  const y = game.shards[0].y
+  assert.ok(y < -game.count.height - 10)
+  for (let i = 0; i < 60; i++) {
+    assert.equal(game.shards[0].y, y)
+    game.tick(0, true)
+  }
+  assert.equal(game.shards.length, 0)
+  assert.equal(game.count.hits, 0)
+  for (let i = 0; i < 10; i++) game.tick(0, false)
+  game.action()
+  for (let i = 0; i < 50; i++) game.tick(0, false)
+  assert.equal(game.count.hits, 1)
+})
+
+test('the crabs keep separate patrols and a stationary volley cannot reach both', () => {
   for (const place of ['baule', 'guerande', 'navibus']) {
     const game = new Run(
       undefined,
@@ -916,31 +1118,22 @@ test('a stationary volley cannot clear both crabs at La Baule, Guérande or the 
     const [first, second] = game.enemies.filter((e) => e.kind === 'crab')
     const bank = game.platforms.find((p) => p.x <= first.start && first.start < p.x + p.w)!
     assert.ok(second.start - second.range > bank.x + bank.w, place)
-    assert.ok(second.start - second.range - (first.start + first.range) > 310, place)
-    const pickup = game.crystals[0]
-    game.x = pickup.x
-    game.y = pickup.y + 15
+    assert.ok(second.start - second.range > first.start + first.range + 310, place)
+    if (place === 'baule') continue
+    game.x = game.crystals[0].x
+    game.y = first.y
     game.tick(0, false)
     assert.ok(game.saltPower)
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 120; i++) {
       game.action()
       game.tick(0, false)
     }
-    assert.ok(game.shards.length > 0)
-    assert.ok(
-      game.shards.every((shot) => shot.target !== second),
-      place,
-    )
-    assert.ok(!second.dead, place)
+    assert.ok(first.dead && !second.dead, place)
   }
 })
 
-test('a single crystal still allows repeated shots and expires after exactly three seconds of play', () => {
-  const game = new Run()
-  game.x = 812
-  game.tick(0, false)
-  assert.equal(game.saltPower, 1)
-  assert.equal(game.score, 0)
+test('a single pickup allows repeated shots and expires after exactly three seconds of play', () => {
+  const game = saltGun()
   game.action()
   game.action()
   assert.equal(game.shards.length, 1)
@@ -948,7 +1141,6 @@ test('a single crystal still allows repeated shots and expires after exactly thr
   game.action()
   assert.equal(game.shards.length, 1)
   for (let i = 30; i < 3 / dt - 1; i++) game.tick(0, false)
-  assert.equal(game.enemies.filter((e) => e.kind === 'crab' && e.dead).length, 1)
   assert.ok(game.saltPower > 0)
   game.tick(0, false)
   assert.equal(game.saltPower, 0)
@@ -956,43 +1148,38 @@ test('a single crystal still allows repeated shots and expires after exactly thr
   assert.equal(game.shards.length, 0)
 })
 
-test('successive launches lock different targets and the last shot can land after expiry', () => {
-  // Synthetic pair: the real patrols no longer share a firing window.
-  const game = new Run()
-  game.x = 812
+test('two shots can land independently after the gun disappears', () => {
+  const game = saltGun()
   game.enemies = game.enemies.filter((e) => e.kind === 'crab')
   game.enemies.forEach((e, i) => {
-    e.start = e.x = 978 + 65 * i
-    e.y = e.homeY = 0
+    e.start = e.x = game.x + 180 + 65 * i
     e.range = 0
   })
-  game.tick(0, false)
   for (let i = 0; i < 3 / dt - 26; i++) game.tick(0, false)
   game.action()
   for (let i = 0; i < 21; i++) game.tick(0, false)
   game.action()
   assert.equal(game.shards.length, 2)
-  assert.notEqual(game.shards[0].target, game.shards[1].target)
-  for (let i = 0; i < 60; i++) game.tick(0, false)
+  for (let i = 0; i < 5; i++) game.tick(0, false)
   assert.equal(game.saltPower, 0)
+  assert.equal(game.shards.length, 2)
+  for (let i = 0; i < 60; i++) game.tick(0, false)
   assert.equal(game.enemies.filter((e) => e.dead).length, 2)
 })
 
 test('a fall restores the pickup and stage changes clear active shots', () => {
-  const game = new Run()
-  game.x = 812
-  game.tick(0, false)
+  const game = saltGun()
   game.action()
   game.fall()
   for (let i = 0; i < 0.5 / dt; i++) game.tick(0, false)
   assert.equal(game.saltPower, 0)
   assert.equal(game.shards.length, 0)
   assert.ok(!game.crystals[0].taken)
-  game.x = 812
+  game.x = game.crystals[0].x
   game.tick(0, false)
   game.action()
   assert.equal(game.shards.length, 1)
-  game.enter(1)
+  game.enter(game.index + 1)
   assert.equal(game.shards.length, 0)
   assert.equal(game.saltPower, 0)
 })

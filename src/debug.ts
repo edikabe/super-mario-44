@@ -48,7 +48,7 @@ export function stagePicker(launch: (index: number) => Run, resetInput: () => vo
     if (ending === 'sel') {
       const approaches: Partial<Record<typeof run.stage.place, number>> = {
         baule: 766,
-        guerande: 970,
+        guerande: 1662,
         navibus: 1526,
       }
       const x = approaches[run.stage.place]
@@ -60,12 +60,12 @@ export function stagePicker(launch: (index: number) => Run, resetInput: () => vo
         run.y = run.support?.y ?? 0
       }
     }
-    if (run.stage.biclown && (ending === 'biclown' || ending === 'pouet')) {
+    if (run.stage.biclown && (ending === 'biclown' || ending === 'pouet' || ending === 'koopa')) {
       run.checkpoint = true
       run.clock = 4
       run.spawn()
-      if (ending === 'pouet') {
-        run.x = 1940
+      if (ending === 'pouet' || ending === 'koopa') {
+        run.x = ending === 'koopa' ? 1220 : 2240
         run.support = run.platforms.find((p) => p.x <= run.x && p.x + p.w >= run.x)
         run.bikeDock = undefined
       }
@@ -79,6 +79,21 @@ export function stagePicker(launch: (index: number) => Run, resetInput: () => vo
         run.support = run.platforms.at(-1)
         for (const e of run.enemies) e.dead = true
       }
+    }
+    if (
+      (run.stage.place === 'lu' && ending === 'presses') ||
+      (run.stage.place === 'castle' && ending === 'douves')
+    ) {
+      run.checkpoint = true
+      run.clock = 4
+      if (run.passage) run.passage.age = passageDuration.rewind
+      run.spawn()
+      for (const b of run.items)
+        if (b.x < run.x) {
+          b.taken = true
+          run.score++
+        }
+      updateCount()
     }
     if (run.stage.place === 'nazaire') {
       if (ending === 'port') run.clock = 4

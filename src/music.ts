@@ -96,6 +96,26 @@ const reel: Bar[] = [
   ['G', '7-2. 57.9 b97. .5.2'],
   ['C', '3.5. 8--. 1-.. ....'],
 ]
+// « Le guet de minuit » — a tolling bell over a double pulse. The
+// descending semitone is answered an octave below by the watchman's horn.
+const watch: Bar[] = [
+  ['Am', 'a--- -.b. a--. ...8'],
+  ['Am', '7-8. 6--- .... 3...'],
+  ['F', '.... 4--3 --.. 1...'],
+  ['E', '7--- ..5. 3--- ....'],
+  ['Am', 'a--- ..b. a--8 .7..'],
+  ['Dm', '6.9- ---- .4.. ..3.'],
+  ['F', '1--. .3-4 .... 6.8.'],
+  ['E', '7--- .5.. 7--. ....'],
+  ['Dm', 'b--- .... 9.6. .4..'],
+  ['Am', '8.7. 6--. 3--- ..1.'],
+  ['Dm', '2--- ..4. 6..9 --..'],
+  ['E', '5--- 7..a -b.. a-..'],
+  ['F', '8--- ..6. 4-3. ..1.'],
+  ['Dm', '2-.. 4.6. 9--- .8..'],
+  ['E', '7--- -5.. .3-5 ..7.'],
+  ['E', 'b-a. 7--. 5--- ....'],
+]
 // « Le bal des douves » — a court dance turned into a chase. The E major
 // bars raise G to G sharp, resolving to A minor at the start of the loop.
 const duel: Bar[] = [
@@ -134,7 +154,7 @@ const scores: Record<Track, [Bar[], number, number]> = {
   beaujoire: [city, 156, 4],
   commerce: [city, 146, 12],
   lu: [reel, 136, 0],
-  castle: [city, 152, 8],
+  castle: [watch, 126, 0],
   duel: [duel, 158, 0],
   credits: [credits, 128, 0],
 }
@@ -220,6 +240,28 @@ export class Music {
     if (slot % 4 === 0) this.percussion(out, at, false)
   }
 
+  private night(out: GainNode, at: number, bar: number, slot: number, tick: number) {
+    const [root, third, fifth] = chords[watch[bar][0]]
+    const low = root > 46 ? root - 12 : root
+    if (slot === 0) {
+      tone(out, at, 'triangle', hz(low), 0.042, 14 * tick)
+      for (const key of [third - 12, fifth - 12]) tone(out, at, 'sawtooth', hz(key), 0.0045, 11 * tick)
+      if (bar % 4 === 0) {
+        const bell = hz(fifth + 12)
+        tone(out, at, 'sine', bell, 0.017, 1.8)
+        tone(out, at, 'sine', bell * 2.71, 0.005, 0.58)
+        tone(out, at + tick * 3, 'triangle', bell, 0.006, 1.3)
+      }
+    }
+    if (slot === 0 || slot === 3 || slot === 8 || slot === 11)
+      tone(out, at, 'sine', slot % 8 ? 109 : 152, slot % 8 ? 0.03 : 0.048, 0.18, 49)
+    if (slot % 4 === 2 || (bar >= 8 && slot % 4 === 0)) {
+      const key = [low + 12, fifth - 12, low + 12, third - 12][Math.floor(slot / 4)]
+      tone(out, at, 'square', hz(key), 0.005, 1.1 * tick)
+    }
+    if (slot === 14 || (bar % 4 === 3 && slot === 7)) this.percussion(out, at, false)
+  }
+
   private march(out: GainNode, at: number, bar: number, slot: number, tick: number, phase: number) {
     const [chord] = duel[bar]
     const [root, third, fifth] = chords[chord]
@@ -266,9 +308,13 @@ export class Music {
     if (bars === reel) return this.piano(out, at, slot, chord, pitches[degree], duration, tick)
     if (degree >= 0) {
       const key = pitches[degree] + shift + (chord === 'E' && notes[slot] === '5' ? 1 : 0)
-      tone(out, at, 'square', hz(key), bars === duel ? 0.013 : 0.009, duration)
+      if (bars === watch) {
+        tone(out, at, 'square', hz(key - 12), 0.008, duration)
+        tone(out, at + tick * 3, 'triangle', hz(key - 12), 0.006, duration + 0.08)
+      } else tone(out, at, 'square', hz(key), bars === duel ? 0.013 : 0.009, duration)
       if (bars === duel) tone(out, at, 'triangle', hz(key - 12), 0.016, duration)
     }
+    if (bars === watch) return this.night(out, at, bar, slot, tick)
     if (bars === duel) return this.march(out, at, bar, slot, tick, phase)
     if (bars === menu) {
       // A low downbeat and two light chord responses, without the running beat.
@@ -331,7 +377,7 @@ export class Music {
     }
     // Keep the phrase and playhead when the count loses a piece of his costume.
     const tick = 15 / (bars === duel ? bpm + phase * 15 : bpm),
-      swing = bars === reel ? 0.22 : bars === beach ? 0.14 : bars === duel ? 0 : 0.05
+      swing = bars === reel ? 0.22 : bars === beach ? 0.14 : bars === duel || bars === watch ? 0 : 0.05
     this.next = Math.max(this.next, now)
     while (this.next < now + 0.12) {
       this.playStep(

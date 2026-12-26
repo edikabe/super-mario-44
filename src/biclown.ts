@@ -1,5 +1,5 @@
 import { player } from './art.ts'
-import { at, dot, ink, line, poly, rect as r, text, white } from './pixels.ts'
+import { at, dot, ink, line, poly, rect as r, text, white, scaledSprite, sprite, round } from './pixels.ts'
 import type { Run } from './game.ts'
 
 const green = '#10c67c',
@@ -162,4 +162,87 @@ export function cyclist(run: Run, t: number) {
     run.face,
     1,
   )
+}
+
+// Red shell and face sampled on the 15 px grid of the supplied Koopa image.
+const rider = [
+  '            #####     ',
+  '           #cw#ww#    ',
+  '          #cwwwwww#   ',
+  '          #cww#w#w#   ',
+  '         ##cww#w#w#   ',
+  '         #occw#w#w##  ',
+  '        #ooocwwoyyy## ',
+  '       #oooyoooyywwy# ',
+  '       #ooyyyoyyy#w#y#',
+  '       #ooyyyoyyyyyyy#',
+  '       #oooyo#oyyyyyy#',
+  '     ##d#oooo#oooyyyo#',
+  '    #r#r#ooo####oooo# ',
+  '   #ww####ooooyy#oo## ',
+  '  #rr#r#ww#ooo#####   ',
+  '  #r#r#ww##oo###      ',
+  ' ###rr####b###bb#     ',
+  ' #dr##oyy#bbbbbb#     ',
+  ' #dd#oyyy#bbbbb###    ',
+  ' #d#oyy###bbb###y#    ',
+  '  ##oyyyy##bbb#yy#    ',
+  ' #s#ooyyy#b####yy#    ',
+  ' #sb#oyyy#bbbb#oo#    ',
+  ' #########sss####     ',
+  ' #ww##ssss#####       ',
+  '#ddrw#######www#      ',
+  '#dr###     #drr##     ',
+  '#orrww#   #dddrww#    ',
+  ' #yyyy#   #oyyyyy#    ',
+  '  #####   ########    ',
+]
+const riderColors = {
+  '#': ink,
+  w: '#ffffff',
+  c: '#9affff',
+  y: '#ffc400',
+  o: '#ff8100',
+  r: '#ff1712',
+  d: '#a60c18',
+  b: '#ffffd6',
+  s: '#d2f7a8',
+}
+export function traffic(run: Run) {
+  for (const { x, from, to } of run.scooters) {
+    if (x >= from || x <= to) continue
+    const distance = from - x,
+      spin = distance / 6
+    at(
+      x,
+      0,
+      () => {
+        // Scooter deck, spinning hubs, bar and brake light.
+        for (let j = 0; j < 3; j++)
+          r(-31 - ((distance + 9 * j) % 15), -11 - 8 * j, 11 + j * 4, 2, '#ffffe4cf')
+        r(-20, -10, 38, 7, ink)
+        r(-18, -8, 34, 2, '#3af8f4')
+        for (const wx of [-17, 17]) {
+          dot(wx, -6, 6, ink)
+          dot(wx, -6, 3, '#8e98ba')
+          dot(wx + 2 * Math.cos(spin), -6 + 2 * Math.sin(spin), 1, white)
+        }
+        r(-23, -12, 7, 4, ink)
+        r(-22, -11, 5, 2, red)
+        line(15, -31, 17, -7, ink, 5)
+        line(16, -30, 18, -8, '#39deef', 2)
+        r(10, -32, 13, 5, ink)
+        r(18, -30, 4, 2, yellow)
+        const y = -9 + round(Math.sin(spin * 0.56))
+        scaledSprite(-3, y, 1.25, () => at(-11, -30, () => sprite(rider, riderColors)))
+        line(-5, y - 12, 11, -30, ink, 7)
+        line(-4, y - 11, 12, -29, '#ffb314', 4)
+        dot(12, -29, 5, ink)
+        dot(12, -29, 3, yellow)
+        r(10, -31, 4, 1, white)
+      },
+      -1,
+      1,
+    )
+  }
 }

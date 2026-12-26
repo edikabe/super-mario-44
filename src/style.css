@@ -28,6 +28,35 @@ main {
   --p: 2px;
   --u: max(var(--p), 1.2px);
 }
+/* Desktop: a 4:3 picture at up to 2x native resolution, with the buttons
+   beside the picture. Fullscreen releases the scale cap, not the aspect ratio. */
+main:not(.touch) {
+  --frame: min(896px, 100vw - 144px, 92dvh * 4 / 3);
+  width: var(--frame);
+  height: calc(var(--frame) * 3 / 4);
+  margin: auto;
+  --u: clamp(0.9px, var(--p), 2px);
+  box-shadow:
+    0 0 0 5px #0e162f,
+    0 0 0 7px #445683,
+    0 16px 40px #090f2680;
+}
+:fullscreen main:not(.touch) {
+  --frame: min(100vw - 144px, 100dvh * 4 / 3);
+}
+main:not(.touch) nav {
+  --u: clamp(1px, 5dvh / 24, 1.65px);
+  inset: 0 auto auto calc(100% + 20px);
+  flex-direction: column;
+}
+@media (min-width: 1140px) {
+  main:not(.touch) #music[data-listen]::after {
+    content: 'Écouter';
+    position: absolute;
+    left: calc(100% + 9px);
+    font-size: 19px;
+  }
+}
 /* The visual viewport can move independently of the layout viewport.
    Modal dialogs are in the browser's top layer, outside main's transform. */
 .zoomed main {
@@ -190,14 +219,12 @@ nav button {
   }
 }
 /* Each column uses the same square pixel grid, with room for the longest
-   place name and the desktop controls outside the score display. */
+   place name. Controls stay outside the picture. */
 #hud {
   position: absolute;
   pointer-events: none;
   container-type: inline-size;
-  top: max(calc(14 * var(--p)), env(safe-area-inset-top));
-  left: max(calc(22 * var(--p)), env(safe-area-inset-left));
-  right: calc(175 * var(--u) + max(15 * var(--p), env(safe-area-inset-right)));
+  inset: calc(12 * var(--p)) 4% auto;
   display: grid;
   grid-template-columns: 5fr 10fr 14fr 6fr;
   gap: 3%;
@@ -389,9 +416,6 @@ main.touch {
 }
 .portable #screen[hidden] + #pause {
   right: calc(var(--thumb-x) - var(--nav-key) / 2);
-}
-.portable #hud {
-  inset: calc(12 * var(--p)) 4% auto;
 }
 .portable #help {
   font-size: calc(15 * var(--u));
@@ -674,15 +698,6 @@ p {
     line-height: 1;
   }
 }
-@media (max-width: 620px) {
-  .touch main:not(.portable) #music[data-listen]::after {
-    display: none;
-  }
-  .touch main:not(.portable) #music[data-listen] {
-    width: 40px;
-    padding: 0;
-  }
-}
 #padHint {
   position: absolute;
   bottom: calc(10 * var(--p));
@@ -726,14 +741,16 @@ footer + #padHint {
 #music[data-listen] {
   color: #ffda50;
 }
-main:not(.portable) #music[data-listen] {
-  width: auto;
-  padding: 0 calc(6 * var(--u));
-}
-main:not(.portable) #music[data-listen]::after {
-  content: 'Écouter';
-  font-size: calc(15 * var(--u));
-  margin-left: calc(3 * var(--u));
+@media (min-width: 621px) {
+  main.touch:not(.portable) #music[data-listen] {
+    width: auto;
+    padding: 0 calc(6 * var(--u));
+  }
+  main.touch:not(.portable) #music[data-listen]::after {
+    content: 'Écouter';
+    font-size: calc(15 * var(--u));
+    margin-left: calc(3 * var(--u));
+  }
 }
 #music .off {
   fill: #ff7559;
