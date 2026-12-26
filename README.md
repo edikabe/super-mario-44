@@ -8,6 +8,10 @@ Un jeu de plateformes en pixel art par **Edikabe**. De La Baule à Nantes, trave
 
 Le jeu se joue en **paysage uniquement**, au format **4:3** (448 × 336 pixels). Sur ordinateur, l’image est centrée et limitée à 896 × 672 pixels. Le bouton plein écran l’agrandit sans la déformer. Sur téléphone et tablette, les commandes restent de chaque côté, hors de l’image. Glisse le pouce sur la croix directionnelle pour aller à gauche ou à droite. À droite, le bouton **A** permet de sauter (maintiens-le pour sauter plus haut), et **B** sert aux actions. Tu peux courir, sauter et tirer en même temps.
 
+Les zones tactiles dépassent le contour des touches. Entre A et B, le bouton le plus proche répond. Un liseré jaune indique les touches maintenues. En pause, les commandes restent visibles mais inactives.
+
+Dès l’appui, la touche s’enfonce et produit un bref clic mécanique si le son général est activé, même sans musique. Sur les appareils compatibles, un retour haptique accompagne chaque nouvel appui tactile et chaque changement de direction. Sur iPhone, Safari ne propose pas l’API de vibration : le jeu tente un retour tactile au relâchement si Safari reconnaît un tap. Sur iPhone, le retour haptique n’est pas garanti lors des glissements ou quand un autre doigt reste posé sur la croix. L’action démarre toujours dès l’appui.
+
 Si tu tournes l’appareil en portrait pendant une partie, elle se met en pause. Repasse en paysage puis touche **Reprendre** pour continuer au même endroit.
 
 - **← / →** ou **Q / D** : courir. **Espace**, **Z** ou **↑** : sauter. Garde la touche enfoncée pour les grands sauts.

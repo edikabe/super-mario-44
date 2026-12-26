@@ -8,7 +8,7 @@ import { logo, bush, sign, flowers, fence, ground, player, biscuit, sparkle } fr
 
 import { type GameEvent, type Place, Run, dt, total, stages, stageLives } from './game.ts'
 import { world, type Particle } from './world.ts'
-import { awaitingGesture, effect, unlock, soundtrack } from './sound.ts'
+import { awaitingGesture, buttonClick, effect, unlock, soundtrack } from './sound.ts'
 const $ = (s: string) => document.querySelector<HTMLElement>(s)!
 type Mode = 'menu' | 'playing' | 'paused' | 'won' | 'lost'
 const audioKey = 'edikabe.super-mario-44.audio'
@@ -117,6 +117,7 @@ function menu(t: number) {
 }
 const keys = new Map<string, string>()
 const thumbs = bindTouch($('#touch'), (key) => {
+  if (!muted) buttonClick()
   if (key === 'jump') run.jump()
   if (key === 'action') run.action()
 })
@@ -155,9 +156,11 @@ function pauseControls() {
   }
 }
 function updateTouch() {
-  $('#touch').hidden =
+  const controls = $('#touch')
+  controls.inert = mode === 'paused'
+  controls.hidden =
     !touch ||
-    mode !== 'playing' ||
+    (mode !== 'playing' && mode !== 'paused') ||
     usingPad ||
     run.finished ||
     run.count?.beaten ||

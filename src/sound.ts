@@ -45,6 +45,29 @@ export function unlock() {
   audio ??= new AudioContext()
   if (audio.state === 'suspended') audio.resume()
 }
+// A muted, short impact with a little filtered noise at the onset.
+let clickBuffer: AudioBuffer | undefined
+export function buttonClick() {
+  if (!audio) return
+  if (!clickBuffer) {
+    const rate = audio.sampleRate
+    clickBuffer = audio.createBuffer(1, Math.ceil(rate * 0.024), rate)
+    const samples = clickBuffer.getChannelData(0)
+    let noise = 0
+    for (let i = 0; i < samples.length; i++) {
+      const t = i / rate
+      noise += 0.35 * (2 * Math.random() - 1 - noise)
+      samples[i] = 0.025 * noise * Math.exp(-800 * t)
+      const impact = t - 0.003
+      if (impact > 0) samples[i] += 0.016 * Math.sin(2 * Math.PI * 420 * impact) * Math.exp(-330 * impact)
+    }
+  }
+  const source = audio.createBufferSource()
+  source.buffer = clickBuffer
+  source.connect(audio.destination)
+  source.start()
+}
+
 export function effect(name: Exclude<GameEvent, 'saltDust'>) {
   if (!audio) return
   if (name === 'honk') {

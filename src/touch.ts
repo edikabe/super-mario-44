@@ -1,47 +1,89 @@
+// On iOS the thumb must tap a real label. A synthetic click from pointerdown
+// does not give the switch the same native activation.
+function makeSwitch() {
+  const toggle = document.createElement('input')
+  toggle.type = 'checkbox'
+  toggle.setAttribute('switch', '')
+  toggle.id = 'touch-feedback'
+  toggle.tabIndex = -1
+  toggle.setAttribute('aria-hidden', 'true')
+  toggle.style.cssText = 'position:fixed;left:-100px;top:0;pointer-events:none'
+  document.body.append(toggle)
+  return toggle
+}
+
 // Pointer capture keeps a held jump active even if the thumb drifts. Directions
 // share a sliding area so a change of direction needs no second press.
 export function bindTouch(root: HTMLElement, press: (key: string) => void) {
   const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-key]'))
+  const toggle = typeof navigator.vibrate === 'function' ? undefined : makeSwitch()
   const held = new Map<number, string>()
   const down = (key: string) => [...held.values()].includes(key)
   function highlight() {
     for (const button of buttons) button.classList.toggle('down', down(button.dataset.key!))
   }
+  function activate(e: PointerEvent, key: string) {
+    const first = !down(key)
+    held.set(e.pointerId, key)
+    highlight()
+    if (!first) return
+    press(key)
+    // One short pulse per new key, never on a hold or on release.
+    if (e.pointerType === 'touch') navigator.vibrate?.(35)
+  }
   function release(e: PointerEvent) {
     if (held.delete(e.pointerId)) highlight()
   }
-  for (const button of buttons) {
-    const key = button.dataset.key!
-    button.onpointerdown = (e) => {
-      e.preventDefault()
-      button.setPointerCapture(e.pointerId)
-      const first = !down(key)
-      held.set(e.pointerId, key)
-      highlight()
-      if (first) press(key)
+  for (const group of root.querySelectorAll<HTMLElement>('.dpad, .face-keys')) {
+    const [first, second] = group.querySelectorAll<HTMLButtonElement>('[data-key]')
+    const rocker = group.classList.contains('dpad')
+    function nearest(e: PointerEvent) {
+      if (rocker) {
+        const box = group.getBoundingClientRect()
+        const dx = e.clientX - (box.left + box.width / 2)
+        // A little slack at the seam prevents jitter while holding a direction.
+        const current = held.get(e.pointerId)
+        if (current && Math.abs(dx) < box.width * 0.06) return current
+        return dx < 0 ? 'left' : 'right'
+      }
+      function distance(button: HTMLElement) {
+        const box = button.getBoundingClientRect()
+        return Math.hypot(e.clientX - box.left - box.width / 2, e.clientY - box.top - box.height / 2)
+      }
+      return (distance(first) < distance(second) ? first : second).dataset.key!
     }
-    if (key === 'left' || key === 'right') {
-      button.onpointermove = (e) => {
+    const surface = toggle ? document.createElement('label') : group
+    if (surface instanceof HTMLLabelElement && toggle) {
+      surface.htmlFor = toggle.id
+      surface.className = 'tap-surface'
+      surface.setAttribute('aria-hidden', 'true')
+      group.append(surface)
+    }
+    group.onpointerdown = (e) => {
+      if (root.inert) return
+      if (!toggle) e.preventDefault()
+      surface.setPointerCapture(e.pointerId)
+      activate(e, nearest(e))
+    }
+    if (rocker) {
+      group.onpointermove = (e) => {
         if (!held.has(e.pointerId)) return
-        const target = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-key]')
-        const next = target?.dataset.key
-        if ((next === 'left' || next === 'right') && next !== held.get(e.pointerId)) {
-          held.set(e.pointerId, next)
-          highlight()
-        }
+        const next = nearest(e)
+        if (next !== held.get(e.pointerId)) activate(e, next)
       }
     }
-    button.onlostpointercapture = button.onpointercancel = button.onpointerup = release
+    group.onlostpointercapture = group.onpointercancel = group.onpointerup = release
   }
-  // WebKit can start the text loupe on a held finger despite pointer capture.
-  // Only game controls use pointer events exclusively: menus need native clicks.
-  root.addEventListener(
-    'touchstart',
-    (event) => {
-      if (event.cancelable) event.preventDefault()
-    },
-    { passive: false },
-  )
+  // Cancelling touchstart suppresses the native click needed by Safari.
+  if (!toggle) {
+    root.addEventListener(
+      'touchstart',
+      (event) => {
+        if (event.cancelable) event.preventDefault()
+      },
+      { passive: false },
+    )
+  }
   return {
     down,
     reset() {

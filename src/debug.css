@@ -50,3 +50,26 @@ nav button[title^='Debug'] {
   top: calc(9% + var(--nav-key) + 10px);
   left: calc(var(--thumb-x) - var(--nav-key) / 2);
 }
+
+/* Browser bars can leave too little height for a second row above the pad. */
+@media (max-height: 360px) {
+  .portable nav {
+    /* Three keys, two 8px gaps and 8px clear at each edge of the rail. */
+    --debug-key: min(var(--nav-key), (var(--side) - var(--notch) - 32px) / 3);
+  }
+  .portable nav button:is([title^='Debug'], #music, #sound) {
+    top: 9%;
+    width: var(--debug-key);
+    height: auto;
+    aspect-ratio: 1;
+  }
+  .portable nav button[title^='Debug'] {
+    left: calc(var(--thumb-x) - 1.5 * var(--debug-key) - 8px);
+  }
+  .portable #music {
+    left: calc(var(--thumb-x) - var(--debug-key) / 2);
+  }
+  .portable #sound {
+    left: calc(var(--thumb-x) + var(--debug-key) / 2 + 8px);
+  }
+}

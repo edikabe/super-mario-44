@@ -327,11 +327,17 @@ kbd {
 main.touch {
   --notch: max(env(safe-area-inset-left), env(safe-area-inset-right));
   --chin: env(safe-area-inset-bottom);
-  --key: clamp(46px, 6.7vw, 88px);
+  /* Use the spare space in each rail for larger phone controls, not a smaller screen. */
+  --rail-key: clamp(46px, 6.7vw, 88px);
+  --key: calc(var(--rail-key) + 7px);
   --gap: clamp(8px, 1.2vw, 16px);
   --face-step: calc(1.2 * var(--key));
+  /* Precomputed cos/sin for mobile browsers without CSS trigonometry. */
+  --face-angle: 30deg;
+  --face-x: 0.866;
+  --face-y: 0.5;
   --rail-space: 26px;
-  --rail: calc(2 * var(--key) + var(--gap) + var(--notch) + var(--rail-space));
+  --rail: calc(2 * var(--rail-key) + var(--gap) + var(--notch) + var(--rail-space));
   --glass: min(100% - 2 * var(--rail), 100vh * 4 / 3);
   --side: calc((100% - var(--glass)) / 2);
   --thumb-x: calc((var(--side) + var(--notch)) / 2);
@@ -340,14 +346,18 @@ main.touch {
 /* Give tablet thumbs more room without shrinking the buttons or the phone viewport. */
 @media (min-height: 500px) {
   main.touch {
+    --key: var(--rail-key);
     --face-step: calc(1.32 * var(--key));
+    --face-angle: 20deg;
+    --face-x: 0.94;
+    --face-y: 0.342;
     --rail-space: calc(26px + 0.26 * var(--key));
   }
 }
 @supports (height: 1dvh) {
   main.touch {
     height: 100dvh;
-    --key: clamp(46px, min(6.7vw, 19dvh), 88px);
+    --rail-key: clamp(46px, min(6.7vw, 19dvh), 88px);
     --glass: min(100% - 2 * var(--rail), 100dvh * 4 / 3);
   }
 }
@@ -431,7 +441,14 @@ main.touch {
 /* The two halves of the rocker are continuous rectangular touch targets.
    Only the plastic face tilts: the pointer never loses its sliding surface. */
 #touch {
+  --pad-x: var(--thumb-x);
   --thumb-y: min(69%, 100% - var(--chin) - 1.12 * var(--key) - 14px);
+}
+@media (orientation: landscape) and (max-height: 499px) {
+  #touch {
+    /* Move only the lower controls outward, keeping their rims on screen. */
+    --pad-x: max(1.16 * var(--key), var(--thumb-x) - 12px);
+  }
 }
 #touch button {
   background: none;
@@ -446,7 +463,7 @@ main.touch {
   top: var(--thumb-y);
 }
 .dpad {
-  left: var(--thumb-x);
+  left: var(--pad-x);
   transform: translate(-50%, -50%);
   width: calc(2.04 * var(--key));
   aspect-ratio: 1;
@@ -479,6 +496,10 @@ main.touch {
 .dpad .east {
   filter: drop-shadow(0 1px 0 #ffffffcf);
 }
+.dpad button.down ~ svg {
+  translate: 0 2px;
+  filter: drop-shadow(0 1px 1px #15133a99);
+}
 .dpad [data-key='left'].down ~ svg {
   transform: perspective(350px) rotateY(-12deg) rotate(-2deg);
 }
@@ -489,12 +510,25 @@ main.touch {
 .dpad [data-key='right'].down ~ svg .east {
   fill: #28205f;
 }
+.dpad button.down::after {
+  content: '';
+  position: absolute;
+  inset: -2px 0 -2px -2px;
+  border: 3px solid #ffdc72;
+  border-right: 0;
+  border-radius: 100% 0 0 100% / 50% 0 0 50%;
+  pointer-events: none;
+}
+.dpad [data-key='right'].down::after {
+  transform: scaleX(-1);
+  inset: -2px -2px -2px 0;
+}
 .face-keys {
-  /* Project the centre spacing along the 20° diagonal of the recess. */
-  right: var(--thumb-x);
+  /* A steeper diagonal keeps the larger phone buttons clear of the picture. */
+  right: var(--pad-x);
   transform: translate(50%, -50%);
-  width: calc(var(--key) + 0.94 * var(--face-step));
-  height: calc(var(--key) + 0.342 * var(--face-step));
+  width: calc(var(--key) + var(--face-x) * var(--face-step));
+  height: calc(var(--key) + var(--face-y) * var(--face-step));
 }
 .face-keys::before {
   content: '';
@@ -504,7 +538,7 @@ main.touch {
   width: calc(1.24 * var(--key) + var(--face-step));
   height: calc(1.24 * var(--key));
   border-radius: 100px;
-  transform: translate(-50%, -50%) rotate(-20deg);
+  transform: translate(-50%, -50%) rotate(calc(-1 * var(--face-angle)));
   background: linear-gradient(172deg, #35306a, #514b96);
   box-shadow:
     inset 0 3px 5px #171440aa,
@@ -529,6 +563,18 @@ main.touch {
     0 2px 0 3px #1f1b43,
     0 5px 5px 3px #17133577;
 }
+/* Invisible thumb margins. Each group resolves its own nearest key. */
+.dpad::before,
+.face-keys::after,
+.tap-surface {
+  content: '';
+  position: absolute;
+  inset: calc(-0.45 * var(--key)) calc(-0.32 * var(--key));
+  pointer-events: auto;
+}
+.tap-surface {
+  z-index: 1;
+}
 .face-keys [data-key='action'] {
   left: 0;
   bottom: 0;
@@ -538,11 +584,13 @@ main.touch {
   top: 0;
 }
 #touch .face-keys button.down {
-  translate: 0 3px;
+  translate: 0 4px;
+  scale: 0.95;
   background: linear-gradient(#b2b7d2, #dde0f2);
   box-shadow:
     inset 0 2px 4px #787b95,
-    0 0 0 3px #211e44;
+    0 0 0 2px #211e44,
+    0 0 0 5px #ffdc72;
 }
 .portable::after {
   content: '';
