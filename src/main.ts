@@ -11,12 +11,27 @@ import { world, type Particle } from './world.ts'
 import { awaitingGesture, effect, unlock, soundtrack } from './sound.ts'
 const $ = (s: string) => document.querySelector<HTMLElement>(s)!
 type Mode = 'menu' | 'playing' | 'paused' | 'won' | 'lost'
+const audioKey = 'edikabe.super-mario-44.audio'
+function loadAudioSettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(audioKey) ?? 'null')
+    return { muted: saved?.muted === true, musicOn: saved?.musicOn !== false }
+  } catch {
+    return { muted: false, musicOn: true }
+  }
+}
+function saveAudioSettings() {
+  try {
+    localStorage.setItem(audioKey, JSON.stringify({ muted, musicOn }))
+  } catch {
+    // Keep the controls usable even when the browser blocks storage.
+  }
+}
+let { muted, musicOn } = loadAudioSettings()
 let mode: Mode = 'menu',
   run: Run,
   draw: ReturnType<typeof world>,
   effects: Particle[] = [],
-  muted = false,
-  musicOn = true,
   touch = matchMedia('(any-pointer: coarse)').matches || navigator.maxTouchPoints > 0
 const portrait = matchMedia('(orientation: portrait)')
 const rotate = document.querySelector<HTMLDialogElement>('#rotate')!
@@ -340,13 +355,20 @@ musicButton.onclick = () => {
   }
   musicOn = !musicOn
   if (musicOn) unlock()
+  saveAudioSettings()
+  refreshAudioButtons()
+}
+function refreshAudioButtons() {
   musicButton.classList.toggle('muted', !musicOn)
   refreshMusicButton()
-}
-$('#sound').onclick = () => {
-  muted = !muted
   $('#sound').classList.toggle('muted', muted)
   $('#sound').setAttribute('aria-label', muted ? 'Activer le son' : 'Couper le son')
+}
+refreshAudioButtons()
+$('#sound').onclick = () => {
+  muted = !muted
+  saveAudioSettings()
+  refreshAudioButtons()
   if (!muted) {
     unlock()
     effect('biscuit')
@@ -635,7 +657,7 @@ if (
 fitTouchViewport()
 fitScreen()
 // If autoplay is blocked, the music button becomes an explicit invitation.
-if (mode === 'menu') unlock()
+if (mode === 'menu' && !muted && musicOn) unlock()
 window.addEventListener('resize', fitScreen)
 portrait.addEventListener('change', fitScreen)
 document.addEventListener('visibilitychange', () => {
