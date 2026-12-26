@@ -45,15 +45,17 @@ function shard(x: number, y: number) {
   r(x - 1, y - 3, 2, 5, '#edffff')
 }
 function saltEffect(run: Run, t: number) {
-  for (let i = 0; i < run.ammo; i++) {
-    const x = run.x - run.face * (21 + 12 * i),
-      y = run.y - 25 + Math.sin(t * 5 - i) * 4
+  if (run.saltPower > 0) {
+    const x = run.x - run.face * 23,
+      y = run.y - 25 + Math.sin(t * 5) * 3
     dot(x, y, 8, '#23edff64')
     shard(x, y)
+    r(x - 10, y + 9, 20, 5, ink)
+    r(x - 9, y + 10, 18, 3, '#33466d')
+    r(x - 9, y + 10, Math.ceil(18 * run.saltPower), 3, run.saltPower < 0.25 ? '#ffbf43' : '#63ffff')
   }
-  if (run.shard) {
-    const { x, y, target } = run.shard
-    const angle = Math.atan2(target.y - 14 - y, target.x - x)
+  for (const { x, y, target, direction } of run.shards) {
+    const angle = target ? Math.atan2(target.y - 14 - y, target.x - x) : direction === 1 ? 0 : Math.PI
     for (let i = 1; i <= 5; i++)
       dot(x - Math.cos(angle) * i * 5, y - Math.sin(angle) * i * 5, 6 - i, i % 2 ? '#7dfcff' : '#dfffff')
     shard(x, y)
@@ -342,7 +344,7 @@ export function world(run: Run, w: number, h: number, base: number) {
           2,
           i,
         )
-      if (!run.wait && !run.gameOver && (run.ammo || run.shard)) saltEffect(run, t)
+      if (!run.wait && !run.gameOver && (run.saltPower || run.shards.length)) saltEffect(run, t)
       for (const e of effects) sparkle(e.x, e.y, Math.ceil(e.life * 4), e.color)
     })
   }

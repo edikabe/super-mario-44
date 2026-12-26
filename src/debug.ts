@@ -32,6 +32,11 @@ export function stagePicker(launch: (index: number) => Run, resetInput: () => vo
     url.searchParams.set('debug', String(index + 1))
     history.replaceState(null, '', url)
     const run = launch(index)
+    if (run.stage.place === 'baule' && ending === 'sel') {
+      run.clock = 5
+      run.x = 766
+      run.support = run.platforms.find((p) => p.x <= run.x && run.x < p.x + p.w)
+    }
     if (run.stage.biclown && ending === 'biclown') {
       run.checkpoint = true
       run.clock = 4

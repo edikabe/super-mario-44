@@ -147,7 +147,8 @@ export const stages: Stage[] = [
     enemies: [
       ['worm', 291, 0, 6],
       ['gull', 536, -42, 23],
-      ['crab', 924, 0, 45],
+      ['crab', 899, 0, 8],
+      ['crab', 950, 0, 8],
       ['worm', 1674, 0, 32],
       ['gull', 2060, -38, 30],
     ],
@@ -191,7 +192,8 @@ export const stages: Stage[] = [
     enemies: [
       ['shrimp', 292, channelY + 32, 10],
       ['gull', 620, -76, 18],
-      ['crab', 1812, 0, 44],
+      ['crab', 1785, 0, 8],
+      ['crab', 1836, 0, 8],
       ['shrimp', 2178, channelY + 32, 15],
       ['gull', 2350, -43, 18],
     ],
@@ -326,7 +328,8 @@ export const stages: Stage[] = [
       ['fish', 290, channelY + 34, 12],
       ['gull', 759, -30, 12],
       ['fish', 1288, channelY + 34, 14],
-      ['crab', 1825, 0, 28],
+      ['crab', 1797, 0, 8],
+      ['crab', 1848, 0, 8],
       ['fish', 2020, channelY + 34, 12],
       ['gull', 2398, -30, 18],
     ],
@@ -585,6 +588,7 @@ function moveEnemy(e: Enemy, t: number) {
   }
 }
 export const dt = 1 / 120
+const saltDurationTicks = Math.round(3 / dt)
 export const stageLives = 3
 export class Run {
   private emit: Notify
@@ -609,8 +613,12 @@ export class Run {
   shot?: Shot
   private kickRequested = false
   crystals: Item[] = []
-  ammo = 0
-  shard?: { x: number; y: number; target: Enemy }
+  private saltTicks = 0
+  private nextLaunch = 0
+  shards: { x: number; y: number; target?: Enemy; direction: number; age: number }[] = []
+  get saltPower() {
+    return this.saltTicks / saltDurationTicks
+  }
   items: Item[] = []
   platforms: Platform[] = []
   enemies: Enemy[] = []
@@ -654,8 +662,9 @@ export class Run {
   }
   spawn() {
     this.crystals = (this.stage.crystals ?? []).map(([x, y]) => ({ x, y, taken: false }))
-    this.ammo = 0
-    this.shard = undefined
+    this.saltTicks = 0
+    this.nextLaunch = 0
+    this.shards = []
     this.bikeDock = this.stage.biclown?.pickup
     this.lastSpring = undefined
     this.goalTime = null
@@ -693,8 +702,8 @@ export class Run {
     return this.onPitch && !enemy.dead && Math.abs(enemy.x - this.x) < 76
   }
   action() {
-    if (this.wait || this.gameOver || this.finished) return
-    if (this.ammo) return this.launchShard()
+    if (this.wait || this.gameOver || this.finished || this.shower) return
+    if (this.saltTicks) return this.launchShard()
     if (this.onPitch && !this.shot && this.goalTime === null) this.kickRequested = true
     const lane = this.stage.biclown
     if (!lane) return
@@ -711,38 +720,46 @@ export class Run {
     this.emit('bell', this.x, this.y - 32)
   }
   private launchShard() {
-    if (this.shard) return
-    // Only spend a crystal if an armored target is in front and in range.
+    if (this.clock < this.nextLaunch) return
+    this.nextLaunch = this.clock + 0.16
+    // A rapid second shot seeks the next enemy, not the one already targeted.
     let target: Enemy | undefined
     let range = 282
     for (const e of this.enemies) {
       if (e.dead || !armored(e.kind) || (e.x - this.x) * this.face <= 0) continue
+      if (this.shards.some((shot) => shot.target === e)) continue
       const distance = Math.hypot(e.x - this.x, e.y - this.y)
       if (distance > range) continue
       target = e
       range = distance
     }
-    if (!target) return
-    this.ammo--
-    this.shard = { x: this.x + this.face * 12, y: this.y - 19, target }
-    this.emit('launch', this.shard.x, this.shard.y)
+    const shot = { x: this.x + this.face * 12, y: this.y - 19, target, direction: this.face, age: 0 }
+    this.shards.push(shot)
+    this.emit('launch', shot.x, shot.y)
   }
-  private advanceShard() {
-    const shot = this.shard
-    if (!shot) return
-    const e = shot.target
-    const dx = e.x - shot.x,
-      dy = e.y - 14 - shot.y
-    const distance = Math.hypot(dx, dy)
+  private advanceShards() {
     const step = 560 * dt
-    if (distance <= step + 12) {
-      e.dead = true
-      this.shard = undefined
-      this.emit('shatter', e.x, e.y - 14)
-      return
+    for (let i = this.shards.length - 1; i >= 0; i--) {
+      const shot = this.shards[i]
+      const e = shot.target
+      if (!e) {
+        shot.x += step * shot.direction
+        shot.age += dt
+        if (shot.age >= 0.5) this.shards.splice(i, 1)
+        continue
+      }
+      const dx = e.x - shot.x,
+        dy = e.y - 14 - shot.y
+      const distance = Math.hypot(dx, dy)
+      if (distance <= step + 12) {
+        e.dead = true
+        this.shards.splice(i, 1)
+        this.emit('shatter', e.x, e.y - 14)
+      } else {
+        shot.x += (step * dx) / distance
+        shot.y += (step * dy) / distance
+      }
     }
-    shot.x += (step * dx) / distance
-    shot.y += (step * dy) / distance
   }
   private scoreGoal(x: number, y: number) {
     this.goalTime = this.clock
@@ -818,7 +835,7 @@ export class Run {
     for (const item of items) {
       if (item.taken || Math.abs(item.x - this.x) >= 19 || Math.abs(item.y - this.y + 15) >= 24) continue
       item.taken = true
-      if (kind === 'crystal') this.ammo++
+      if (kind === 'crystal') this.saltTicks = saltDurationTicks
       else this.score++
       this.emit(kind, item.x, item.y)
     }
@@ -871,6 +888,7 @@ export class Run {
       if (this.kite >= 1.8) this.enter(this.index + 1)
       return
     }
+    if (this.saltTicks > 0) this.saltTicks--
     if (this.shower > 0) {
       this.shower += dt
       if (this.shower >= 3.2) this.enter(this.index + 1)
@@ -953,7 +971,7 @@ export class Run {
     }
     // Resolve a last-moment shot before checking the sliding tackle.
     if (this.onPitch) this.advanceBall()
-    this.advanceShard()
+    this.advanceShards()
     for (const e of this.enemies) {
       if (e.dead) continue
       const height = e.kind === 'fish' ? 30 : armored(e.kind) ? 31 : 20

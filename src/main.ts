@@ -107,7 +107,13 @@ function resetInput() {
 function pauseControls() {
   const pad = usingPad && padId ? labels(padId) : undefined
   const controls = $('#controls')
-  const action = run.ammo ? 'Lancer le sel' : run.onPitch ? 'Tirer' : run.stage.biclown ? 'Biclown' : 'Action'
+  const action = run.saltPower
+    ? 'Lancer le sel'
+    : run.onPitch
+      ? 'Tirer'
+      : run.stage.biclown
+        ? 'Biclown'
+        : 'Action'
   const rows = [
     ['Se déplacer', pad ? 'Stick / croix' : touch ? '← →' : 'Q D / ← →'],
     ['Sauter', pad?.jump ?? (touch ? 'A' : 'Z / ↑ / Espace')],

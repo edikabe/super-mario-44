@@ -24,7 +24,7 @@ function traverse(useCrystals: boolean) {
       game.jump()
       route.shift()
     }
-    if (useCrystals && game.ammo && i % 12 === 0) game.action()
+    if (useCrystals && game.saltPower && i % 30 === 0) game.action()
     const lane = game.stage.biclown
     if (lane && game.x >= (game.onBike ? lane.dropoff : lane.pickup) && game.bikeDock !== lane.dropoff)
       game.action()
@@ -58,10 +58,10 @@ function traverse(useCrystals: boolean) {
 test('all ten scenes and 132 biscuits are reachable without using any crystal', () => {
   assert.ok(!traverse(false).includes('shatter'))
 })
-test('all eleven spiked enemies and 132 biscuits are reachable in the same run', () => {
+test('all fourteen spiked enemies and 132 biscuits are reachable in the same run', () => {
   const events = traverse(true)
-  for (const name of ['crystal', 'launch', 'shatter'])
-    assert.equal(events.filter((e) => e === name).length, 11, name)
+  assert.equal(events.filter((e) => e === 'crystal').length, 11)
+  assert.equal(events.filter((e) => e === 'shatter').length, 14)
 })
 
 test('a collision with the first sand worm preserves biscuits and cannot duplicate them', () => {
@@ -396,55 +396,84 @@ test('three lives per stage, final fall freezes the run, retry resets only the c
   assert.equal(game.lives, 3)
 })
 
-test('spikes cost a life even when descending with an unused crystal', () => {
+test('spikes cost a life even when descending with an active crystal', () => {
   for (const kind of ['crab', 'gear', 'roller']) {
     const game = new Run(
       undefined,
       stages.findIndex((s) => s.enemies.some(([k]) => k === kind)),
     )
     const e = game.enemies.find((e) => e.kind === kind)!
+    const pickup = game.crystals[0]
+    game.x = pickup.x
+    game.y = pickup.y + 15
     game.tick(0, false)
+    assert.ok(game.saltPower > 0)
     game.support = undefined
     game.x = e.x
     game.y = e.y - 32
     game.vy = 220
-    game.ammo = 1
     game.tick(0, false)
     assert.equal(game.lives, 2, kind)
     assert.ok(!e.dead)
   }
 })
 
-test('crystals require a target, fly before impact and reset with the enemies', () => {
+test('a single crystal powers both shots and expires after exactly three seconds of play', () => {
   const game = new Run()
   game.x = 812
   game.tick(0, false)
-  assert.equal(game.ammo, 1)
+  assert.equal(game.saltPower, 1)
   assert.equal(game.score, 0)
-  game.face = -1
   game.action()
-  assert.equal(game.ammo, 1)
-  game.face = 1
   game.action()
-  assert.equal(game.ammo, 0)
-  const crab = game.enemies.find((e) => e.kind === 'crab')!
-  assert.equal(game.shard?.target, crab)
-  assert.ok(!crab.dead)
-  for (let i = 0; i < 0.5 / dt; i++) game.tick(0, false)
-  assert.ok(crab.dead)
-  assert.equal(game.shard, undefined)
-  assert.equal(game.ammo, 0)
-  game.fall()
-  for (let i = 0; i < 0.5 / dt; i++) game.tick(0, false)
-  assert.ok(!game.crystals[0].taken)
-  assert.ok(!game.enemies.find((e) => e.kind === 'crab')!.dead)
+  assert.equal(game.shards.length, 1)
+  for (let i = 0; i < 30; i++) game.tick(0, false)
+  game.action()
+  for (let i = 30; i < 3 / dt - 1; i++) game.tick(0, false)
+  assert.equal(game.enemies.filter((e) => e.kind === 'crab' && e.dead).length, 2)
+  assert.ok(game.saltPower > 0)
+  game.tick(0, false)
+  assert.equal(game.saltPower, 0)
+  game.action()
+  assert.equal(game.shards.length, 0)
+})
+
+test('successive launches lock different targets and the last shot can land after expiry', () => {
+  const game = new Run(
+    undefined,
+    stages.findIndex((s) => s.place === 'navibus'),
+  )
+  game.x = 1580
+  game.y = -37
+  game.tick(0, false)
+  for (let i = 0; i < 3 / dt - 26; i++) game.tick(0, false)
+  game.action()
+  for (let i = 0; i < 21; i++) game.tick(0, false)
+  game.action()
+  assert.equal(game.shards.length, 2)
+  assert.notEqual(game.shards[0].target, game.shards[1].target)
+  for (let i = 0; i < 60; i++) game.tick(0, false)
+  assert.equal(game.saltPower, 0)
+  assert.equal(game.enemies.filter((e) => e.dead).length, 2)
+})
+
+test('a fall restores the pickup and stage changes clear active shots', () => {
+  const game = new Run()
   game.x = 812
   game.tick(0, false)
   game.action()
-  assert.ok(game.shard)
+  game.fall()
+  for (let i = 0; i < 0.5 / dt; i++) game.tick(0, false)
+  assert.equal(game.saltPower, 0)
+  assert.equal(game.shards.length, 0)
+  assert.ok(!game.crystals[0].taken)
+  game.x = 812
+  game.tick(0, false)
+  game.action()
+  assert.equal(game.shards.length, 1)
   game.enter(1)
-  assert.equal(game.shard, undefined)
-  assert.equal(game.ammo, 0)
+  assert.equal(game.shards.length, 0)
+  assert.equal(game.saltPower, 0)
 })
 
 test('all five fish mostly swim submerged and come back down head first', () => {

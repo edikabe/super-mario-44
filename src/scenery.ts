@@ -399,6 +399,92 @@ function factory(w: number, h: number, y: number) {
     }
   })
 }
+// Quai des Antilles seen from the river. Receding spacing and proportions
+// follow the views referenced in docs/anneaux.md. Coordinates relative to the quay.
+const waterY = (x: number) => -Math.min(20, Math.round(x / 56))
+const rings = Array.from({ length: 18 }, (_, i) => {
+  const perspective = 1 / (1 + 0.032 * i)
+  const x = Math.round(47 + 98 * i * perspective)
+  return {
+    x,
+    rx: Math.round(17 * perspective),
+    ry: Math.round(21 * perspective),
+    color: ['#5681ff', '#ff4052', '#3bfa96'][i % 3],
+  }
+})
+function antilles(w: number) {
+  // Timber fenders and masonry descend from the promenade to the waterline.
+  for (let x = 0; x < w; x += 4) {
+    const bottom = waterY(x)
+    r(x, -43, 4, 43 + bottom, x % 12 ? '#292944' : '#332f4d')
+    r(x, bottom - 5, 4, 5, '#1b213c')
+    if (x % 36 === 0) {
+      r(x, -41, 6, 40 + bottom, '#171f39')
+      r(x + 1, -41, 2, 38 + bottom, '#504460')
+      r(x, -27, 6, 2, '#262842')
+    }
+  }
+  for (let x = 0; x < w; x += 36) {
+    const brace = waterY(x) - 7
+    line(x + 6, brace, x + 35, -41, '#151c36', 3)
+    line(x + 6, brace - 1, x + 35, -42, '#514363')
+  }
+  r(0, -51, w, 8, '#675673')
+  r(0, -45, w, 4, ink)
+  r(0, -45, w, 1, '#cf9590')
+  for (let x = 0; x < w; x += 6) r(x, -58, 2, 11, ink)
+  r(0, -58, w, 2, ink)
+  r(0, -59, w, 1, '#e1aaa0')
+  for (let x = 102; x < w; x += 181) {
+    r(x, -96, 2, 48, ink)
+    dot(x + 1, -95, 10, '#ffc15622')
+    dot(x + 1, -95, 6, '#ffd56d44')
+    dot(x + 1, -95, 3, '#ffb84c')
+    dot(x + 1, -95, 2, white)
+    r(x - 3, -99, 9, 2, ink)
+  }
+  for (const { x, rx, ry, color } of rings) {
+    // Short, flared steel shoe on the outside edge, in front of the railing.
+    poly(ink, x - 10, -53, x + 10, -53, x + 6, -43, x - 6, -43)
+    poly('#9694ae', x - 8, -51, x + 8, -51, x + 4, -46, x - 4, -46)
+    r(x - 6, -50, 12, 2, color)
+    r(x - 6, -42, 12, 40 + waterY(x), color + '28')
+    const cy = -53 - ry
+    // Draw each annulus in scanlines: the metal edge, halo and luminous tube
+    // stay hollow, so that the warehouses remain visible through each ring.
+    for (const [outer, inner, paint] of [
+      [6, -6, color + '30'],
+      [3, -3, ink],
+      [2, -2, color],
+      [0, -1, '#ffffffcd'],
+    ] as const) {
+      for (let y = -ry - outer; y <= ry + outer; y++) {
+        const span = (offset: number) =>
+          Math.round((rx + offset) * Math.sqrt(Math.max(0, 1 - (y / (ry + offset + 0.3)) ** 2)))
+        const a = span(outer),
+          b = span(inner)
+        if (!b) r(x - a, cy + y, 2 * a + 1, 1, paint)
+        else {
+          r(x - a, cy + y, a - b + 1, 1, paint)
+          r(x + b, cy + y, a - b + 1, 1, paint)
+        }
+      }
+    }
+  }
+}
+function reflections(cam: number, w: number, h: number, t: number) {
+  for (const { x, rx, color } of rings) {
+    const cx = x - cam
+    if (cx < -40 || cx > w + 40) continue
+    const bottom = waterY(x)
+    for (let d = 0; d < h - bottom; d += 3) {
+      const wave = Math.sin(t * 2 + x + d * 1.7) * 3 + Math.sin(d * 2.3 + t + x) * 2
+      const reach = rx * (0.66 + 0.27 * Math.cos(d * 4 + x + t)) + d * 0.06
+      r(cx + wave - reach, bottom + d, reach * 2, 3, color + (d < 32 ? '50' : '30'))
+      r(cx + wave * 1.6 - reach / 2, bottom + d, reach, 1, color + (d < 32 ? 'cc' : '88'))
+    }
+  }
+}
 function loire(w: number, h: number, y: number, night: boolean) {
   const rand = rng(477)
   r(
@@ -413,36 +499,18 @@ function loire(w: number, h: number, y: number, night: boolean) {
   dot(267, y - 151, 30, white)
   if (night) dot(277, y - 161, 27, '#332261')
   at(0, y, () => {
-    titan(172, -17)
-    titan(652, -15)
+    titan(172, -61)
+    titan(652, -60)
     for (let i = 0; i < w; i += 27) {
-      const a = rand(46) + 18
+      const a = rand(32) + 63
       r(i, -a, 27, a, '#3c3560')
       poly('#26284d', i, -a, i + 6, -a - 9, i + 21, -a - 9, i + 27, -a)
       for (let j = 3; j < 26; j += 6)
-        for (let k = 5; k < a; k += 10) r(i + j, k - a, 3, 5, rand(4) ? '#fda764' : '#64558e')
+        for (let k = 5; k < a - 48; k += 10) r(i + j, k - a, 3, 5, rand(4) ? '#fda764' : '#64558e')
     }
-    r(0, -6, w, 7, ink)
-    r(0, 0, w, h - y, gradient(0, h - y, '#543b84', '#17326e', ink))
-    for (let i = 0; i < w; i++)
-      r(
-        rand(w),
-        rand(h - y),
-        rand(17) + 2,
-        rand(2) + 1,
-        ['#4481bb', '#895882', '#fc8578', '#efa967'][rand(4)],
-      )
-    for (let i = 0; i < w; i += 68) {
-      const color = ['#f55574', '#56f9bd', '#45bfff'][(i / 68) % 3]
-      for (const border of [true, false])
-        for (let a = 0; a < 6.28; a += 0.022) {
-          const x = i + 19 * Math.sin(a) - 7 * Math.cos(a),
-            b = -24 + 29 * Math.cos(a)
-          if (border) r(x - 1, b - 1, 6, 6, '#222053')
-          else r(x, b, 3, 3, color)
-        }
-      for (let j = 8; j < 59; j += 5) r(i + rand(20) - 6, j, rand(15) + 1, 2, color)
-    }
+    r(0, -22, w, h - y + 22, gradient(-22, h - y + 22, '#543b84', '#17326e', ink))
+    for (let i = 0; i < w / 2; i++) r(rand(w), rand(h - y + 22) - 22, rand(18) + 2, 1, '#97b0ea44')
+    antilles(w)
   })
 }
 export function backdrop(
@@ -459,14 +527,9 @@ export function backdrop(
   )
   return (cam: number, t: number) => {
     scene(-cam * 0.38, 0)
-    if (river)
-      for (let i = 0; i < 36; i++)
-        r(
-          ((i * 97 + t * 9) % (w + 20)) - 10,
-          base - 23 + ((i * 43) % (h - base + 20)),
-          3 + (i % 12),
-          1,
-          white,
-        )
+    if (!river) return
+    at(0, base - 34, () => reflections(Math.round(cam * 0.38), w, h - base + 34, t))
+    for (let i = 0; i < 36; i++)
+      r(((i * 97 + t * 9) % (w + 20)) - 10, base - 23 + ((i * 43) % (h - base + 20)), 3 + (i % 12), 1, white)
   }
 }
