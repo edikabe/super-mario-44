@@ -313,16 +313,24 @@ function street(w: number, h: number, y: number) {
       text(['CRÊPERIE', 'BERLINGOTS', 'LIBRAIRIE', 'POMMERAYE'][(i / 120) % 4], i + 60, -40, 15, white)
       for (let j = 0; j < 14; j++) r(i + 4 + j * 8, -33, 8, 8, j % 2 ? '#ee805f' : white)
     }
-    r(0, -4, w, 120, '#54587b')
-    r(0, 1, w, 4, '#a8b1c7')
-    r(0, 12, w, 2, '#252d52')
-    for (let i = 90; i < w; i += 182) {
-      r(i, -106, 4, 103, '#29395b')
-      r(i - 11, -104, 27, 3, ink)
-      r(i + 1, -100, 1, 96, '#9097b0')
-    }
-    r(0, -97, w, 1, ink)
   })
+}
+// World coordinates relative to the quay, not the parallax shopfronts.
+export const tramLine = { rail: 32, wire: -102 }
+export function tramway(w: number) {
+  const { rail, wire } = tramLine
+  r(0, rail, w, 120, '#54587b')
+  for (let x = 90; x < w; x += 182) {
+    r(x, wire - 9, 4, rail - wire + 9, '#29395b')
+    r(x - 11, wire - 7, 27, 3, ink)
+    r(x + 1, wire - 3, 1, rail - wire + 3, '#9097b0')
+  }
+  r(0, wire, w, 1, ink)
+  for (const y of [rail, rail + 14]) {
+    r(0, y, w, 5, ink)
+    r(0, y, w, 2, '#b9c9dc')
+    r(0, y + 2, w, 1, '#7683a2')
+  }
 }
 // Quai des Antilles seen from the river. Receding spacing and proportions
 // follow the views referenced in docs/anneaux.md. Coordinates relative to the quay.
@@ -449,7 +457,9 @@ export function backdrop(
     width = w + Math.max(1024, Math.ceil(maxCam * drift))
   const make = { commerce: street, navibus: loire, machines: loire }[place]
   const river = place !== 'commerce'
-  const scene = layer(width, h, () => make(width, h, base + (river ? -34 : 36), place === 'machines'))
+  const scene = layer(width, h, () =>
+    make(width, h, base + (river ? -34 : tramLine.rail + 4), place === 'machines'),
+  )
   return (cam: number, t: number) => {
     scene(-cam * drift, 0)
     if (!river) return

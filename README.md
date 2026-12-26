@@ -1,6 +1,6 @@
 # 🐘 Super Mario 44 - Voyage en Loire-Atlantique
 
-**[Jouer sur GitHub Pages](https://edikabe.github.io/super-mario-44/)** · [Nouveautés de la version 0.2.0](CHANGELOG.md)
+**[Jouer sur GitHub Pages](https://edikabe.github.io/super-mario-44/)** · [Nouveautés de la version 0.3.0](CHANGELOG.md)
 
 Un jeu de plateformes en pixel art par **Edikabe**. De La Baule à Nantes, traverse dix tableaux et libère la princesse Pêche de Bretagne au château des ducs de Bretagne. Ramasse les **132 biscuits** (3 × 44) en une traversée pour débloquer la fin secrète. Le compteur sous le nom du tableau indique ta récolte locale : 14 biscuits à La Baule et à Guérande, 13 dans chacun des huit autres tableaux. Le chrono affiche le temps de jeu cumulé, hors pauses, sans limite de temps.
 
@@ -32,7 +32,7 @@ Les crabes, engrenages et rouleaux portent des pointes, et les guêpes mécaniqu
 | La Beaujoire | Le kop s’anime et les huit défenseurs varient leurs courses, feintes et duels aériens. Saute ou tire pendant le tacle. Après le drapeau, le ballon de feu permet d’enchaîner les frappes pendant 2,75 secondes, à raison d’un défenseur par tir. Le gardien sort pour fermer l’angle. Tu peux tenter une reprise de volée. S’il fait un arrêt, il renvoie le ballon derrière toi : reviens le chercher pour tenter ta chance à nouveau. Un but, sur un tir ou en conduisant le ballon, déclenche la fête puis le départ pour Commerce. |
 | Commerce | Évite les Koopa en trottinette : ni le klaxon ni un saut sur leur carapace ne les arrêtent. Entre les deux trams de la ligne 1, la piste cyclable se parcourt en Biclown. Le pouet-pouet ne fait fuir que les pigeons tout proches. |
 | Biscuiterie LU | Une horloge fictive remonte le temps jusqu’en [1909, à la biscuiterie Lefèvre-Utile](docs/biscuiterie.md). La seconde tour réapparaît, l’atelier passe en sépia et le piano 8 bits joue « Les petites mains ». Après les tapis roulants, les découpeuses à biscuits travaillent en cadence. Le chrono est suspendu pendant les deux séquences de voyage temporel. |
-| Château des ducs de Bretagne | Sur le thème « Le guet de minuit », traverse les douves entre gardes, chauves-souris, gargouilles, spectres et serpents. Après le second drapeau, affronte Bowser déguisé en comte de la Fosse. Son thème original, « Le bal des douves », accélère à chaque phase du duel. Le château porte un [écu à moucheture d’hermine](docs/hermine.md). |
+| Château des ducs de Bretagne | Sur le thème « Le guet de minuit », traverse les douves entre chevaliers armés de lances, chauves-souris, gargouilles, spectres et serpents. Après le second drapeau, affronte Bowser déguisé en comte de la Fosse. Son thème original, « Le bal des douves », accélère à chaque phase du duel. Le château porte un [écu à moucheture d’hermine](docs/hermine.md). |
 
 </details>
 
@@ -76,7 +76,7 @@ Raccourcis locaux :
 - À Commerce : `?debug=8&fin=biclown` à la borne, `?debug=8&fin=koopa` en selle avant la première trottinette, `?debug=8&fin=pouet` devant les pigeons.
 - Pour admirer le Queen Mary 2 à quai, ouvre `?debug=3&fin=port` puis avance vers la droite pour le coup de sirène. Pour rejoindre la traversée du pont, ouvre `?debug=3&fin=pont` puis avance vers la droite.
 - Pour voir le voyage en 1909, ouvre `?debug=9`. Ajoute `&fin=atelier`, `&fin=presses` ou `&fin=horloge` pour entrer dans l’atelier, rejoindre les presses ou voir la sortie.
-- Pour les douves, ouvre `?debug=10&fin=douves` ; pour le duel, `?debug=10&fin=boss`. Pour voir le dénouement sans refaire le trajet, utilise `?debug=10&fin=simple` ou `?debug=10&fin=132`.
+- Au château : `?debug=10&fin=lances` face au premier chevalier, `?debug=10&fin=douves` à mi-parcours et `?debug=10&fin=boss` pour le duel. Pour voir le dénouement sans refaire le trajet, utilise `?debug=10&fin=simple` ou `?debug=10&fin=132`.
 
 Ces raccourcis et les URL de debug sont désactivés dans le build public.
 

@@ -1,5 +1,20 @@
 # Historique des versions
 
+## [0.3.0](https://github.com/edikabe/super-mario-44/releases/tag/v0.3.0) — 26 décembre 2026
+
+### Du pont de Saint-Nazaire aux lances du château
+
+- **Saint-Nazaire** : la sirène du Queen Mary 2 donne le départ dans le port. À la sortie, la caméra passe derrière Mario pour la traversée du pont vers Saint-Brevin.
+- **Guérande** : le vieux fusil de chasse tire cinq grains de sel en éventail à chaque pression sur B, pendant trois secondes. Les tirs ne sont plus guidés. Le premier fusil apparaît dans les marais et il n’en reste que deux aux Machines de l’île.
+- **Commerce** : deux Koopa en trottinette déboulent sur la piste cyclable rallongée. Les roues des deux trams suivent enfin les rails et leurs pantographes touchent le câble.
+- **Biscuiterie LU** : le parcours de 1909 a doublé de longueur, avec neuf tapis roulants et quatre presses mécaniques.
+- **Château des ducs de Bretagne** : les chevaliers manient la lance. Gargouilles, serpents et spectres peuplent les douves sur un nouveau thème 8 bits, « Le guet de minuit ».
+
+### Affichage et collisions
+
+- Sur ordinateur, le jeu s’affiche en 4:3 dans un cadre centré de 896 × 672 pixels maximum. Le plein écran agrandit l’image sans la déformer.
+- À La Baule, un saut sur le corps d’un ver de sable l’écrase désormais aussi bien qu’un saut sur la tête.
+
 ## [0.2.0](https://github.com/edikabe/super-mario-44/releases/tag/v0.2.0) — 26 décembre 2026
 
 ### Nantes en 1909 et le comte de la Fosse

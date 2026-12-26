@@ -647,6 +647,13 @@ function touchesWasp(dx: number, feet: number) {
   const shaft = dx <= 11 && feet >= -rotor.height && head <= -22
   return blades || body || shaft
 }
+// One thrust per patrol pass. Draw the point back before turning around.
+export const lance = { height: 15, halfBlade: 5 }
+export function lanceReach(e: Enemy, t: number) {
+  const stride = Math.abs(Math.cos(t * 2 + e.start))
+  const thrust = Math.max(0, Math.min(1, (stride - 0.74) * 6))
+  return 24 + Math.round(26 * thrust)
+}
 function moveEnemy(e: Enemy, t: number) {
   if (e.kind === 'wasp') {
     // Patrol through the arc of the spring, then dip into the gap below it.
@@ -1331,6 +1338,20 @@ export class Run {
     }
     for (const e of this.enemies) {
       if (e.dead || e.fleeing) continue
+      if (e.kind === 'guard') {
+        const ahead = (this.x - e.x) * e.facing
+        const feet = this.y - e.y + lance.height
+        // The helmet remains stompable. Only the forward lance extends the body hitbox.
+        if (
+          ahead > 19 &&
+          ahead <= lanceReach(e, this.clock) + 8 &&
+          feet >= -lance.halfBlade &&
+          feet <= 30 + lance.halfBlade
+        ) {
+          this.fall()
+          return
+        }
+      }
       if (e.kind === 'serpent' || e.kind === 'specter' || e.kind === 'gargoyle') {
         const serpent = e.kind === 'serpent'
         if (

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   armored,
   channelY,
+  lanceReach,
   dt,
   passageDuration,
   saltMuzzle,
@@ -928,6 +929,34 @@ test('the LU cutters leave a walkable gap when raised and crush on contact', () 
     assert.ok(game.wait > 0)
     game.lives = 3
   }
+})
+
+test('both knights thrust ahead, pull back when turning and leave their helmets exposed', () => {
+  for (const index of [0, 1])
+    for (const face of [-1, 1]) {
+      for (const approach of ['front', 'behind', 'above', 'turn']) {
+        const game = new Run(undefined, stages.length - 1)
+        const guard = game.enemies.filter((e) => e.kind === 'guard')[index]
+        // Let the actual patrol reach the intended pose before approaching.
+        const turning = approach === 'turn'
+        for (let i = 0; i < 4 / dt; i++) {
+          game.tick(0, false)
+          if (guard.facing === face && lanceReach(guard, game.clock) === (turning ? 24 : 50)) break
+        }
+        assert.equal(guard.facing, face)
+        assert.equal(lanceReach(guard, game.clock), turning ? 24 : 50)
+        game.x = guard.x + (approach === 'above' ? 0 : approach === 'behind' ? -46 : 46) * face
+        game.support = undefined
+        if (approach === 'above') {
+          game.y = guard.y - 21
+          game.vy = 300
+        }
+        game.tick(0, true)
+        assert.equal(game.lives, approach === 'front' ? 2 : 3, approach)
+        assert.equal(!!guard.dead, approach === 'above', approach)
+        if (approach === 'above') assert.ok(game.vy < 0)
+      }
+    }
 })
 
 test('the new castle monsters cannot be stomped; spirits and serpents leave a safe opening', () => {

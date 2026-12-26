@@ -45,13 +45,13 @@ export function stagePicker(launch: (index: number) => Run, resetInput: () => vo
       run.x = run.goalX - 135
       for (const defender of run.enemies) defender.dead = true
     }
-    if (ending === 'sel') {
+    if (ending === 'sel' || (ending === 'lances' && run.stage.place === 'castle')) {
       const approaches: Partial<Record<typeof run.stage.place, number>> = {
         baule: 766,
         guerande: 1662,
         navibus: 1526,
       }
-      const x = approaches[run.stage.place]
+      const x = ending === 'lances' ? 567 : approaches[run.stage.place]
       if (x) {
         run.clock = 5
         run.x = x

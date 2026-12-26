@@ -1,5 +1,5 @@
 import { rect as r, dot, oval, poly, line, at, ink, white, round, scaledSprite } from './pixels.ts'
-import { armored, channelY, rotor, type Enemy } from './game.ts'
+import { armored, channelY, lance, lanceReach, rotor, type Enemy } from './game.ts'
 
 function crabOrRoller(roller: boolean, t: number) {
   const f = round(Math.sin(t * 12) * 2)
@@ -283,6 +283,31 @@ function worm(t: number) {
   eye(12, -16)
   r(9, -8, 5, 2, ink)
 }
+// The lance extends beyond the sprite buffer. Slide its shaft behind the shield.
+function guardLance(e: Enemy, t: number) {
+  const tip = lanceReach(e, t)
+  at(
+    e.x,
+    e.y - lance.height,
+    () => {
+      r(tip - 58, -2, 48, 5, ink)
+      r(tip - 57, -1, 47, 2, '#c58145')
+      // Black and white pennon, brass socket and a steel leaf blade.
+      const knot = tip - 14
+      poly(ink, knot, 2, knot, 13, knot - 14, 6)
+      poly(white, knot - 1, 3, knot - 1, 11, knot - 11, 6)
+      r(knot - 6, 5, 5, 2, ink)
+      r(knot - 2, -3, 5, 7, ink)
+      r(knot - 1, -2, 3, 5, '#ffb537')
+      const h = lance.halfBlade
+      poly(ink, tip - 12, 0, tip - 8, -h, tip + 1, 0, tip - 8, h + 1)
+      poly('#97bfe8', tip - 10, 0, tip - 8, -3, tip - 2, 0, tip - 8, 4)
+      r(tip - 9, -1, 6, 2, white)
+    },
+    e.facing,
+    1,
+  )
+}
 function walker(guard: boolean, t: number) {
   const step = round(Math.sin(t * 12) * 3)
   for (const s of [-1, 1]) r(s * (6 + step) - 3, -6, 7, 6, ink)
@@ -295,6 +320,9 @@ function walker(guard: boolean, t: number) {
     r(8, -17, 2, 3, '#ffda51')
     r(-5, -30, 8, 6, '#e8383f')
     r(-11, -30, 10, 3, '#ff6640')
+    r(7, -15, 8, 7, ink)
+    r(8, -14, 5, 4, '#909abe')
+    r(8, -14, 5, 1, white)
     dot(-5, -9, 8, ink)
     dot(-5, -9, 6, '#c53347')
     r(-6, -14, 2, 10, white)
@@ -397,6 +425,7 @@ function serpent(e: Enemy, t: number) {
 export function drawEnemy(e: Enemy, t: number) {
   const kind = e.kind
   if (kind === 'wasp') return wasp(e, t)
+  if (kind === 'guard') guardLance(e, t)
   if (kind === 'serpent') return serpent(e, t)
   if (kind === 'shrimp' || kind === 'fish') return drawSwimmer(e, t)
   scaledSprite(e.x, e.y, 1.25, () =>

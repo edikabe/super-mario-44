@@ -29,7 +29,7 @@ import {
   withPalette,
 } from './pixels.ts'
 import { player, biscuit, ground, flowers, sign, fence, sparkle } from './art.ts'
-import { backdrop } from './scenery.ts'
+import { backdrop, tramLine, tramway } from './scenery.ts'
 import { elephant } from './elephant.ts'
 import { stadium } from './stadium.ts'
 import { celebrateGoal } from './kop.ts'
@@ -124,18 +124,27 @@ function vehicle(p: Platform, t: number) {
   const tram = p.type === 'tram',
     w = p.w,
     c = tram ? '#36bf81' : '#428fe7'
+  // The two playable roofs sit at different heights on the same line.
+  const rail = tramLine.rail - p.y,
+    skirt = rail - 10
   if (tram) {
-    line(40, -2, 65, -32, ink, 2)
-    line(65, -32, 44, -62, ink, 2)
-    r(37, -63, 22, 2, ink)
+    const wire = tramLine.wire - p.y
+    const elbow = round(wire / 2),
+      axle = rail - 7
+    line(40, -2, 65, elbow, ink, 2)
+    line(65, elbow, 44, wire, ink, 2)
+    r(37, wire, 22, 2, ink)
+    r(2, rail + 2, w - 4, 4, '#10173580')
+    r(5, skirt, w - 10, 6, '#29395b')
     for (let i = 8; i < w - 10; i += 26) {
-      dot(i, 52, 7, ink)
-      dot(i, 52, 3, '#696887')
+      dot(i, axle, 7, ink)
+      dot(i, axle, 4, '#697897')
+      dot(i, axle, 2, ink)
     }
-    r(0, 0, w, 52, ink)
-    r(2, 2, w - 4, 47, white)
-    r(2, 40, w - 4, 7, c)
-    r(8, 44, 90, 1, '#a8ffd1')
+    r(0, 0, w, skirt, ink)
+    r(2, 2, w - 4, skirt - 5, white)
+    r(2, skirt - 12, w - 4, 7, c)
+    r(8, skirt - 8, 90, 1, '#a8ffd1')
   } else {
     const a = round(2 * Math.sin(t * 5))
     poly(ink, -8, 31, w + 11, 31, w - 4, 56, 9, 56)
@@ -152,9 +161,9 @@ function vehicle(p: Platform, t: number) {
     line(i + 2, 18, i + 7, 11, '#93d1d2', 2)
   }
   if (tram) {
-    for (let x of [22, 84, 143]) {
-      r(x, 7, 21, 42, ink)
-      for (let i of [2, 11]) r(x + i, 10, 8, 35, '#527f98')
+    for (const x of [22, 84, 143]) {
+      r(x, 7, 21, skirt - 10, ink)
+      for (const i of [2, 11]) r(x + i, 10, 8, skirt - 17, '#527f98')
     }
     r(45, 28, 37, 11, ink)
     text('1  TAN', 63, 34, 12, white)
@@ -322,6 +331,7 @@ export function world(run: Run, w: number, h: number, base: number) {
   }
   const floor = layer(width, h - base + 224, () =>
     periodInks(() => {
+      if (i === 'commerce') at(0, 224, () => tramway(width))
       for (const p of run.platforms)
         at(p.x, p.y + 224, () => {
           if (p.type === 'dock') {
