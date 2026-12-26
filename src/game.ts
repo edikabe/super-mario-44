@@ -800,12 +800,16 @@ export class Run {
     this.nextLaunch = this.clock + 0.16
     // A rapid second shot seeks the next enemy, not the one already targeted.
     let target: Enemy | undefined
-    let range = 282
+    let range = Infinity
     for (const e of this.enemies) {
-      if (e.dead || !armored(e.kind) || (e.x - this.x) * this.face <= 0) continue
+      if (e.dead || e.fleeing || (e.x - this.x) * this.face <= 0) continue
       if (this.shards.some((shot) => shot.target === e)) continue
       const distance = Math.hypot(e.x - this.x, e.y - this.y)
-      if (distance > range) continue
+      if (distance > 282) continue
+      // Prefer armor even over a closer ordinary enemy; otherwise use distance.
+      if (target && armored(e.kind) !== armored(target.kind)) {
+        if (!armored(e.kind)) continue
+      } else if (distance >= range) continue
       target = e
       range = distance
     }
@@ -817,13 +821,20 @@ export class Run {
     const step = 560 * dt
     for (let i = this.shards.length - 1; i >= 0; i--) {
       const shot = this.shards[i]
-      const e = shot.target
-      if (!e) {
+      if (shot.target?.dead) shot.target = undefined
+      if (!shot.target) {
         shot.x += step * shot.direction
         shot.age += dt
-        if (shot.age >= 0.5) this.shards.splice(i, 1)
-        continue
+        // A straight shot can still meet an enemy moving across its path.
+        shot.target = this.enemies.find(
+          (e) => !e.dead && !e.fleeing && Math.hypot(e.x - shot.x, e.y - 14 - shot.y) <= 12,
+        )
+        if (!shot.target) {
+          if (shot.age >= 0.5) this.shards.splice(i, 1)
+          continue
+        }
       }
+      const e = shot.target
       const dx = e.x - shot.x,
         dy = e.y - 14 - shot.y
       const distance = Math.hypot(dx, dy)

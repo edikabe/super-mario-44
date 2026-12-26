@@ -28,10 +28,23 @@
           <span></span>
           <strong></strong>
         </div>
-        <section id="hud" hidden>
-          <div id="lives" role="img"></div>
-          <div id="count"></div>
-          <div id="place"></div>
+        <section id="hud" aria-label="Partie en cours" hidden>
+          <div>
+            Mario
+            <div id="lives" role="img"></div>
+          </div>
+          <div>
+            Total<span class="sr"> de biscuits</span>
+            <div id="count" class="tally"></div>
+          </div>
+          <div>
+            <span id="place"></span><span class="sr"> : biscuits du tableau</span>
+            <div id="local-count" class="tally"></div>
+          </div>
+          <div>
+            Temps
+            <div id="time" role="timer"></div>
+          </div>
         </section>
         <div id="help" hidden></div>
         <section id="credits" aria-live="polite" hidden>
@@ -39,7 +52,7 @@
           <div hidden><strong>FIN</strong>Merci d’avoir joué !</div>
           <div hidden><strong>Edikabe · 2026</strong>Création et réalisation</div>
           <div hidden>
-            <strong>Voyage en Loire-Atlantique</strong>Musique originale 8 bits · Typographie Jersey 10
+            <strong>Voyage en Loire-Atlantique</strong>Musique originale 8 bits · Jersey 10 · Press Start 2P
           </div>
         </section>
         <section id="overlay" hidden>

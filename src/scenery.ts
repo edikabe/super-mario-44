@@ -116,30 +116,60 @@ export function castle(x: number, y: number) {
     r(-11, -13, 23, 13, dark)
   })
 }
+// The surviving east tower. See docs/tour-lu.md for the architectural reference.
 function lu(x: number, y: number) {
+  const stone = '#ffebb9',
+    shade = '#c28a73',
+    gold = '#f5b451',
+    glass = '#324667',
+    jade = '#28768c'
   at(x, y, () => {
-    r(-18, -92, 36, 92, '#c47660')
-    r(-15, -90, 24, 90, '#ffc586')
-    for (let i = -16; i <= 14; i += 9) {
-      r(i, -91, 3, 91, '#fff1c1')
-      r(i + 3, -53, 5, 17, '#567093')
+    // Cream dome, arched bays and gilded initials.
+    oval(0, -65, 22, 31, shade)
+    oval(-3, -67, 18, 28, stone)
+    for (const dx of [-16, 0, 16]) {
+      const rx = dx ? 3 : 9
+      oval(dx, -69, rx, dx ? 10 : 17, glass)
+      r(dx - rx, -69, 2 * rx + 1, 9, glass)
+      r(dx - rx, -60, 2 * rx + 1, 4, stone)
+      for (let j = dx - rx + 1; j < dx + rx; j += 3) r(j, -60, 1, 3, shade)
     }
-    r(-21, -97, 42, 9, '#598690')
-    r(-21, -95, 42, 3, '#ffca60')
-    oval(0, -98, 17, 26, '#48899d')
-    oval(-3, -102, 11, 21, '#65beb2')
-    r(-18, -105, 36, 3, '#fec769')
-    for (let i = -14; i <= 14; i += 7) r(i, -110, 2, 14, '#ffe9a7')
-    r(-7, -130, 14, 9, '#586086')
-    r(-6, -129, 12, 6, '#ffcd68')
-    r(-1, -143, 2, 15, '#556183')
-    dot(0, -142, 2, '#ffad50')
-    r(-13, -85, 26, 22, '#bb5246')
-    r(-8, -81, 3, 13, white)
-    r(-8, -71, 7, 3, white)
-    r(1, -81, 3, 13, white)
-    r(7, -81, 3, 13, white)
-    r(1, -71, 9, 3, white)
+    for (const dx of [-7, 0, 5]) r(dx, -76, 2, 11, gold)
+    r(-7, -67, 5, 2, gold)
+    r(0, -67, 7, 2, gold)
+    r(-19, -56, 38, 56, shade)
+    r(-17, -55, 26, 55, '#f8c28e')
+    for (let i = -16; i <= 14; i += 10) {
+      r(i, -54, 3, 54, stone)
+      r(i + 3, -43, 5, 21, glass)
+    }
+    for (const dy of [-56, -50]) {
+      r(-23, dy, 46, 5, shade)
+      r(-23, dy, 46, 2, stone)
+      r(-23, dy + 4, 46, 1, '#774960')
+    }
+    // Neck, open lantern, turquoise cap and a square beacon on its spire.
+    r(-10, -97, 20, 6, shade)
+    r(-7, -106, 14, 12, shade)
+    for (const dx of [-7, -3, 1, 5]) r(dx, -106, 2, 11, stone)
+    r(-11, -95, 22, 3, stone)
+    oval(0, -117, 9, 10, jade)
+    oval(-2, -119, 5, 7, '#4ab6bc')
+    r(-10, -116, 20, 10, stone)
+    for (const dx of [-5, 4]) {
+      oval(dx, -114, 3, 5, stone)
+      r(dx - 2, -114, 5, 8, glass)
+      r(dx - 1, -115, 3, 9, '#ffb27b')
+    }
+    r(-12, -106, 24, 4, shade)
+    r(-12, -107, 24, 2, stone)
+    r(-6, -135, 12, 10, '#923944')
+    r(-5, -134, 8, 8, '#ce5541')
+    dot(-1, -130, 3, gold)
+    dot(-1, -130, 1, stone)
+    poly('#833c42', -8, -135, 0, -140, 8, -135)
+    r(-1, -143, 2, 6, '#73425a')
+    r(0, -143, 1, 5, gold)
   })
 }
 function houses(w: number, far: boolean) {
@@ -295,45 +325,84 @@ function street(w: number, h: number, y: number) {
   })
 }
 function factory(w: number, h: number, y: number) {
-  r(0, 0, w, h, gradient(0, y, '#3a2951', '#a74750', '#e26b45'))
-  at(0, y, () => {
-    for (let a = -y; a <= 0; a += 12)
-      for (let i = 0; i < w; i += 32) {
-        r(i + ((a + y) % 24 ? 0 : 16), a, 30, 10, '#ffb97015')
+  const bay = 180,
+    towerBay = bay
+  // Cache only the strip visible through the glass. The skyline is continuous
+  // across the panes, so the single tower moves behind the mullions.
+  const city = layer(w, 99, () =>
+    at(0, 218, () => {
+      const rand = rng(198)
+      r(0, -218, w, 99, gradient(-218, 135, '#5d67cc', '#ff9678', '#ffcb86'))
+      for (let i = 0; i < w; ) {
+        const width = 24 + rand(32),
+          roof = -122 - rand(21)
+        const color = rand(2) ? '#935574' : '#ad6272'
+        r(i, roof, width, -83 - roof, color)
+        poly('#704d71', i - 1, roof, i + 6, roof - 7, i + width - 6, roof - 7, i + width + 1, roof)
+        if (rand(3) === 0) r(i + 6, roof - 12, 4, 10, '#704d71')
+        for (let j = i + 5; j < i + width - 4; j += 8) r(j, roof + 4, 3, 6, rand(3) ? '#69466b' : '#ffc675')
+        i += width
       }
-    for (let i = 0; i < w; i += 180) {
-      r(i, -218, 166, 135, '#46274a')
-      r(i + 4, -214, 158, 127, gradient(-214, 127, '#5d67cc', '#ff9678', '#ffcb86'))
-      at(i + 68, -73, () => lu(0, 0))
-      r(i, -119, 164, 34, '#714662')
-      r(i, -117, 164, 15, '#a2636a')
-      for (let j = i + 1; j < i + 160; j += 32) r(j, -216, 4, 132, '#473754')
-      r(i, -160, 163, 5, '#473754')
-      r(i + 165, -y, 13, y, '#843b4d')
-      r(i + 168, -y, 4, y, '#db7451')
-      r(i + 38, -y, 2, y - 146, ink)
-      poly(ink, i + 23, -137, i + 33, -149, i + 45, -149, i + 56, -137)
-      r(i + 26, -137, 27, 3, '#fff39c')
-      dot(i + 39, -136, 18, '#ffda812c')
-      r(i + 92, -132, 50, 45, '#fff5c3')
-      r(i + 94, -130, 46, 41, '#cd3942')
-      text('LU', i + 117, -107, 40, white)
-    }
-    r(0, -70, w, 12, '#593444')
-    r(0, -68, w, 8, '#ce7443')
-    r(0, -67, w, 2, '#ffab54')
-    for (let i = 0; i < w; i += 70) {
-      r(i, -73, 7, 19, '#3a2b47')
-      r(i + 1, -72, 4, 17, '#ffbd77')
-    }
-    r(0, -52, w, 160, '#623344')
-    for (let i = 0; i < w; i += 124) {
-      r(i, -51, 116, 54, '#803547')
-      r(i + 4, -47, 108, 52, '#36243a')
-      r(i + 10, -37, 96, 54, gradient(-37, 50, '#c74222', '#fc932c', '#ffe157'))
-      for (let j = i + 12; j < i + 103; j += 12) r(j, -37, 4, 37, '#672432')
-    }
+      lu(towerBay + 86, -65)
+    }),
+  )
+  const walls = layer(w, h, () => {
+    const bricks = gradient(0, y, '#3a2951', '#a74750', '#e26b45')
+    r(0, 0, w, y - 214, bricks)
+    r(0, y - 119, w, h - y + 119, bricks)
+    at(0, y, () => {
+      for (let a = -y; a <= 0; a += 12) {
+        if (a + 10 > -214 && a < -119) continue
+        for (let i = 0; i < w; i += 32) r(i + ((a + y) % 24 ? 0 : 16), a, 30, 10, '#ffb97015')
+      }
+      r(0, -83, w, 13, '#843b4d')
+      for (let i = 0; i < w; i += bay) {
+        const tower = i === towerBay
+        r(i, -218, bay, 4, '#46274a')
+        r(i, -119, 166, 36, '#714662')
+        r(i, -117, 166, 15, '#a2636a')
+        for (let j = 0; j <= 5; j++) {
+          if (tower && (j === 2 || j === 3)) continue
+          r(i + 1 + j * 32, -216, 4, 132, '#473754')
+        }
+        if (!tower) r(i, -160, 163, 5, '#473754')
+        r(i + 165, -y, 15, y, '#843b4d')
+        r(i + 168, -y, 4, y, '#db7451')
+        r(i + 38, -y, 2, y - 146, ink)
+        poly(ink, i + 23, -137, i + 33, -149, i + 45, -149, i + 56, -137)
+        r(i + 26, -137, 27, 3, '#fff39c')
+        dot(i + 39, -136, 18, '#ffda812c')
+        if (i % (4 * bay) === 0) {
+          r(i + 92, -132, 50, 45, '#fff5c3')
+          r(i + 94, -130, 46, 41, '#cd3942')
+          text('LU', i + 117, -107, 40, white)
+        }
+      }
+    })
   })
+  const ovens = layer(w, h - y + 73, () =>
+    at(0, 73, () => {
+      r(0, -70, w, 12, '#593444')
+      r(0, -68, w, 8, '#ce7443')
+      r(0, -67, w, 2, '#ffab54')
+      for (let i = 0; i < w; i += 70) {
+        r(i, -73, 7, 19, '#3a2b47')
+        r(i + 1, -72, 4, 17, '#ffbd77')
+      }
+      r(0, -52, w, 160, '#623344')
+      for (let i = 0; i < w; i += 124) {
+        r(i, -51, 116, 54, '#803547')
+        r(i + 4, -47, 108, 52, '#36243a')
+        r(i + 10, -37, 96, 54, gradient(-37, 50, '#c74222', '#fc932c', '#ffe157'))
+        for (let j = i + 12; j < i + 103; j += 12) r(j, -37, 4, 37, '#672432')
+      }
+    }),
+  )
+  return (cam: number) => {
+    city(-cam * 0.29, y - 218)
+    walls(-cam * 0.38, 0)
+    ovens(-cam * 0.47, y - 73)
+  }
 }
 // Quai des Antilles seen from the river. Receding spacing and proportions
 // follow the views referenced in docs/anneaux.md. Coordinates relative to the quay.
@@ -455,12 +524,11 @@ export function backdrop(
   h: number,
   base: number,
 ) {
-  const make = { commerce: street, lu: factory, navibus: loire, machines: loire }[place]
-  const river = place === 'machines' || place === 'navibus'
   const width = w + (place === 'commerce' ? 1340 : 1024)
-  const scene = layer(width, h, () =>
-    make(width, h, base + (place === 'commerce' ? 36 : river ? -34 : 0), place === 'machines'),
-  )
+  if (place === 'lu') return factory(width, h, base)
+  const make = { commerce: street, navibus: loire, machines: loire }[place]
+  const river = place !== 'commerce'
+  const scene = layer(width, h, () => make(width, h, base + (river ? -34 : 36), place === 'machines'))
   return (cam: number, t: number) => {
     scene(-cam * 0.38, 0)
     if (!river) return

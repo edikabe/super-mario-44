@@ -17,6 +17,7 @@
     "vite": "^8.4.6"
   },
   "dependencies": {
-    "@fontsource/jersey-10": "^6.0.0"
+    "@fontsource/jersey-10": "^6.0.0",
+    "@fontsource/press-start-2p": "^6.0.0"
   }
 }

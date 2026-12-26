@@ -6,7 +6,7 @@ import { scenery } from './scenery.ts'
 import { elephant } from './elephant.ts'
 import { logo, bush, sign, flowers, fence, ground, player, biscuit, sparkle } from './art.ts'
 
-import { type GameEvent, Run, dt, total, stages, stageLives } from './game.ts'
+import { type GameEvent, type Place, Run, dt, total, stages, stageLives } from './game.ts'
 import { world, type Particle } from './world.ts'
 import { awaitingGesture, effect, unlock, soundtrack } from './sound.ts'
 const $ = (s: string) => document.querySelector<HTMLElement>(s)!
@@ -216,10 +216,29 @@ function updateLives() {
   lifeBar.setAttribute('aria-label', `${run.lives} vie${run.lives === 1 ? '' : 's'} sur ${stageLives}`)
   Array.from(lifeBar.children).forEach((heart, i) => heart.classList.toggle('empty', i >= run.lives))
 }
+// Keep the full names on the title cards and in Pause, even on a small screen.
+const shortNames: Partial<Record<Place, string>> = {
+  guerande: 'Guérande',
+  nazaire: 'St-Nazaire',
+  brevin: 'St-Brevin',
+  navibus: 'Navibus',
+  machines: 'Machines',
+  beaujoire: 'Beaujoire',
+  lu: 'Biscuits LU',
+  castle: 'Château',
+}
 function updateCount() {
-  $('#count').textContent = `${run.score}/${total}`
-  $('#place').textContent =
-    `${run.index + 1}/${stages.length} · ${run.stage.name} · ${run.items.length - run.remaining}/${run.items.length}`
+  $('#count').textContent = `${String(run.score).padStart(3, '0')}/${total}`
+  $('#local-count').textContent =
+    `${String(run.items.length - run.remaining).padStart(2, '0')}/${run.items.length}`
+}
+let displayedSecond = -1
+function updateTimer() {
+  const seconds = Math.floor(run.elapsed)
+  if (seconds === displayedSecond) return
+  displayedSecond = seconds
+  $('#time').textContent =
+    `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
 }
 const stageTitle = $('#stage-title')
 let introducing = false
@@ -236,7 +255,9 @@ function updateStageTitle() {
 function scene() {
   entered = false
   introducing = true
-  $('#stage-title span').textContent = `Tableau ${String(run.index + 1).padStart(2, '0')}`
+  const number = String(run.index + 1).padStart(2, '0')
+  $('#stage-title span').textContent = `Tableau ${number}/${stages.length}`
+  $('#place').textContent = `${number} ${shortNames[run.stage.place] ?? run.stage.name}`
   $('#stage-title strong').textContent = run.stage.name
   resize()
   updateLives()
@@ -508,6 +529,7 @@ function frame(ms: number) {
         acc -= dt
       }
       if (entered) scene()
+      updateTimer()
       if (introducing) updateStageTitle()
       if (run.clock > 5 && !$('#help').hidden) $('#help').hidden = true
       for (const e of effects) {

@@ -1,6 +1,6 @@
 # 🐘 Super Mario 44 - Voyage en Loire-Atlantique
 
-Un jeu de plateformes en pixel art par **Edikabe**. De La Baule à Nantes, traverse dix tableaux et libère la princesse Pêche de Bretagne au château des ducs de Bretagne. Ramasse les **132 biscuits** (3 × 44) en une traversée pour débloquer la fin secrète. Le compteur à côté du nom de chaque tableau indique ta récolte locale : 14 biscuits à La Baule et à Guérande, 13 dans chacun des huit autres tableaux.
+Un jeu de plateformes en pixel art par **Edikabe**. De La Baule à Nantes, traverse dix tableaux et libère la princesse Pêche de Bretagne au château des ducs de Bretagne. Ramasse les **132 biscuits** (3 × 44) en une traversée pour débloquer la fin secrète. Le compteur sous le nom du tableau indique ta récolte locale : 14 biscuits à La Baule et à Guérande, 13 dans chacun des huit autres tableaux. Le chrono affiche le temps de jeu cumulé, hors pauses, sans limite de temps.
 
 ## Jouer
 
@@ -17,7 +17,7 @@ Si tu tournes l’appareil en portrait pendant une partie, elle se met en pause.
 <details>
 <summary>Indices pour les dix tableaux (révèle les surprises du parcours)</summary>
 
-Les crabes, engrenages et rouleaux portent des pointes, et les guêpes mécaniques ont des pales dangereuses. On peut les éviter, mais seul un **cristal de sel de Guérande** permet de les détruire. Le cristal flotte derrière toi pendant trois secondes. Chaque pression sur **B** lance un éclat qui vise en priorité un ennemi blindé devant toi. Un nouveau cristal relance le bonus sans cumuler les durées. Une chute réinitialise les cristaux et les ennemis, sans modifier la récolte de biscuits.
+Les crabes, engrenages et rouleaux portent des pointes, et les guêpes mécaniques ont des pales dangereuses. On peut les éviter, mais seul un **cristal de sel de Guérande** permet de les détruire. Le cristal flotte derrière toi pendant trois secondes. Chaque pression sur **B** lance un éclat. Il peut toucher tous les types d’ennemis et vise en priorité les blindés à portée devant toi. Un nouveau cristal relance le bonus sans cumuler les durées. Une chute réinitialise les cristaux et les ennemis, sans modifier la récolte de biscuits.
 
 | Tableau | Passage clé |
 | --- | --- |
@@ -50,7 +50,7 @@ Connecte une manette à ton ordinateur en USB ou Bluetooth, ouvre le jeu sur `lo
 
 ## Développer
 
-Décor du Navibus et des Machines : [références des Anneaux du quai des Antilles](docs/anneaux.md).
+Références des décors : [les Anneaux du quai des Antilles](docs/anneaux.md) et [la tour LU](docs/tour-lu.md).
 
 Node.js 24+ et npm. Depuis la racine du dépôt :
 
@@ -71,7 +71,7 @@ Avec `npm run dev:debug`, ajoute `?menu` pour accéder directement à l’accuei
 
 Les poses de Mario et de la princesse sont adaptées de la vidéo de référence fournie pour le prototype. La vidéo elle-même n’est pas distribuée.
 
-La simulation à pas fixe (120 Hz) et le parcours sont dans `src/game.ts`. Le rendu Canvas 2D et les effets Web Audio sont générés par le jeu, sans charger de vidéo ni de piste audio. La police Jersey 10 est fournie localement par Fontsource (SIL OFL 1.1).
+La simulation à pas fixe (120 Hz) et le parcours sont dans `src/game.ts`. Le rendu Canvas 2D et les effets Web Audio sont générés par le jeu, sans charger de vidéo ni de piste audio. Les polices Jersey 10 et Press Start 2P sont fournies localement par Fontsource ([SIL OFL 1.1](public/fonts.txt)).
 
 ## Démo GitHub Pages
 

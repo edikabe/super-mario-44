@@ -1,4 +1,5 @@
 @import '@fontsource/jersey-10/latin-400.css';
+@import '@fontsource/press-start-2p/latin-400.css';
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
@@ -177,9 +178,6 @@ nav button {
   font-weight: normal;
   text-shadow: 0 calc(3 * var(--p)) #415783;
 }
-#stage-title:not([hidden]) ~ #hud #place {
-  visibility: hidden;
-}
 @media (prefers-reduced-motion: no-preference) {
   #stage-title {
     animation: title-in 0.2s ease-out;
@@ -190,38 +188,47 @@ nav button {
     }
   }
 }
+/* Each column uses the same square pixel grid, with room for the longest
+   place name and the desktop controls outside the score display. */
 #hud {
   position: absolute;
-  inset: max(calc(14 * var(--p)), env(safe-area-inset-top)) auto auto
-    max(calc(15 * var(--p)), env(safe-area-inset-left));
-  display: flex;
-  align-items: center;
-  gap: calc(8 * var(--u));
-  font-size: calc(16 * var(--u));
-  text-shadow: 0 2px var(--dark);
+  pointer-events: none;
+  container-type: inline-size;
+  top: max(calc(14 * var(--p)), env(safe-area-inset-top));
+  left: max(calc(22 * var(--p)), env(safe-area-inset-left));
+  right: calc(175 * var(--u) + max(15 * var(--p), env(safe-area-inset-right)));
+  display: grid;
+  grid-template-columns: 5fr 10fr 14fr 6fr;
+  gap: 3%;
+  font-family: 'Press Start 2P', monospace;
+  color: white;
+  text-transform: uppercase;
+  text-align: center;
+  white-space: nowrap;
 }
-#lives,
-#count,
-#place,
-#help {
+#hud > div {
+  font-size: calc(8 * var(--p));
+  font-size: min(2.53cqw, 12 * var(--p));
+  line-height: 1;
+  text-shadow:
+    0.1em 0.1em #182444,
+    0 0.1em #182444;
+}
+#hud > div > div {
   display: flex;
-  align-items: center;
   justify-content: center;
-  gap: calc(6 * var(--u));
-  height: calc(25 * var(--u));
-  padding: 0 calc(8 * var(--u));
-  background: #182444ec;
-  box-shadow:
-    0 0 0 calc(1.5 * var(--u)) var(--dark),
-    0 calc(2 * var(--u)) #121b36;
+  align-items: center;
+  height: 1.35em;
+  margin-top: 0.16em;
 }
 #lives {
-  gap: calc(3 * var(--u));
+  gap: 0.35em;
+  filter: drop-shadow(0.1em 0.1em var(--dark));
 }
 #lives span {
-  width: calc(15 * var(--u));
-  height: calc(14 * var(--u));
-  background: linear-gradient(#ff644c 58%, #d82c43 58%);
+  width: 1.22em;
+  height: 1.12em;
+  background: white;
   clip-path: polygon(
     0 14%,
     14% 14%,
@@ -249,31 +256,26 @@ nav button {
     0 56%
   );
 }
-#lives span:not(.empty)::after {
-  content: '';
-  display: block;
-  margin: 15% 0 0 16%;
-  width: 19%;
-  height: 18%;
-  background: #fff3cc;
-}
 #lives .empty {
-  background: #586585;
+  background: #263b60a8;
 }
-#count {
-  color: #ffdc50;
-}
-#count:before {
+.tally::before {
   content: '';
-  width: calc(23 * var(--u));
-  height: calc(17 * var(--u));
+  width: 1.72em;
+  height: 1.26em;
   background: url('../biscuit.svg') center / contain no-repeat;
   image-rendering: pixelated;
-}
-#place {
-  font-size: calc(14 * var(--u));
+  margin-right: 0.45em;
 }
 #help {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 calc(8 * var(--u));
+  background: #182444ec;
+  box-shadow:
+    0 0 0 calc(1.5 * var(--u)) var(--dark),
+    0 calc(2 * var(--u)) #121b36;
   position: absolute;
   left: 50%;
   bottom: calc(14 * var(--p));
@@ -388,14 +390,7 @@ main.touch {
   right: calc(var(--thumb-x) - var(--nav-key) / 2);
 }
 .portable #hud {
-  top: calc(10 * var(--u));
-  left: calc(10 * var(--u));
-  gap: calc(6 * var(--u));
-  --u: clamp(var(--p), 1px, 1.1 * var(--p));
-}
-.portable #place {
-  position: static;
-  white-space: nowrap;
+  inset: calc(12 * var(--p)) 4% auto;
 }
 .portable #help {
   font-size: calc(15 * var(--u));
@@ -656,14 +651,6 @@ p {
 }
 .touch #home {
   min-height: 44px;
-}
-@media (max-aspect-ratio: 1/1), (max-width: 700px) {
-  #place {
-    position: absolute;
-    left: 0;
-    top: calc(34 * var(--u));
-    white-space: nowrap;
-  }
 }
 @media (max-height: 370px) {
   #panel {
