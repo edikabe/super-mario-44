@@ -176,7 +176,6 @@ function show(next: Mode) {
   $('#hud').hidden = mode !== 'playing' || !!run.passage
   $('#overlay').hidden = mode === 'menu' || mode === 'playing'
   updateTouch()
-  $('#padHint').hidden = !padId || mode !== 'menu'
   selectHome(false)
   $('#help').hidden = true
   stageTitle.hidden = true
@@ -448,6 +447,8 @@ window.addEventListener('pointerdown', (e) => {
   }
 })
 const controller = new Controller()
+const padHint = $('#padHint')
+const defaultPadHint = padHint.textContent
 let padId: string | undefined,
   usingPad = false,
   chooseHome = false
@@ -487,10 +488,9 @@ function pollController() {
   const pad = controller.poll(connectedPads())
   if (padId !== pad.id) {
     padId = pad.id
-    $('#padHint').hidden = !padId || mode !== 'menu'
-    $('#padHint').textContent = padId
-      ? `Manette · ${labels(padId).jump} ou ${labels(padId).start} pour jouer`
-      : ''
+    padHint.textContent = padId
+      ? `${labels(padId).jump} ou ${labels(padId).start} pour jouer`
+      : defaultPadHint
     if (mode === 'playing') updateControlsHint()
     if (mode === 'paused') pauseControls()
   }

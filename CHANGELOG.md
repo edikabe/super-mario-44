@@ -1,5 +1,12 @@
 # Historique des versions
 
+## [0.4.1](https://github.com/edikabe/super-mario-44/releases/tag/v0.4.1) — 26 décembre 2026
+
+### La manette à l’honneur dès l’accueil
+
+- Une petite manette jaune et la mention « Jouable à la manette » apparaissent dès l’accueil, avant même de connecter une manette.
+- Dès qu’une manette est détectée, les boutons permettant de lancer la partie remplacent la mention. Celle-ci réapparaît à la déconnexion.
+
 ## [0.4.0](https://github.com/edikabe/super-mario-44/releases/tag/v0.4.0) — 26 décembre 2026
 
 ### Des commandes taillées pour les pouces
