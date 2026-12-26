@@ -1,0 +1,387 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { channelY, dt, Run, stages, total, type GameEvent } from '../src/game.ts'
+
+test('all ten scenes and 132 biscuits are reachable with normal controls', () => {
+  // Horizontal positions at which to press jump, not teleports.
+  const jumps = [
+    [251, 467, 652, 848, 1251, 1422, 1585, 1820, 1990],
+    [222, 390, 550, 711, 1038, 1194, 1356, 1521, 1735, 1940, 2104, 2268],
+    [218, 390, 575, 740, 1070, 1251, 1405, 1580, 1763, 1970, 2150, 2323, 2445],
+    [225, 412, 571, 727, 1225, 1386, 1530, 1713, 1910, 2113, 2300],
+    [218, 376, 688, 970, 1207, 1391, 1570, 1748, 1956, 2340],
+    [459, 629, 807, 1163, 1340, 1758, 1948],
+    [239, 476, 727, 967, 1215, 1457, 1697, 1947],
+    [242, 655, 956, 1360, 1638, 1910, 2180, 2440, 2844, 3218],
+    [218, 356, 512, 719, 923, 1304, 1495, 1680, 1860, 2066, 2230],
+    [235, 413, 599, 1205, 1385, 1582, 1776, 1956, 2120],
+  ]
+  const events: GameEvent[] = []
+  const game = new Run((e) => events.push(e))
+  for (let i = 0; i < 185 / dt && !game.finished; i++) {
+    const route = jumps[game.index]
+    if (game.x >= route[0]) {
+      game.jump()
+      route.shift()
+    }
+    const lane = game.stage.biclown
+    if (lane && game.x >= (game.onBike ? lane.dropoff : lane.pickup) && game.bikeDock !== lane.dropoff)
+      game.action()
+    const ride = game.support
+    const stay = ride?.stop && ride.x < ride.stop && game.x > ride.x + (ride.type === 'tram' ? 73 : 62)
+    const waitForCrane = game.stage.place === 'nazaire' && game.clock < 49 * dt
+    const previous = game.stage
+    const items = game.items
+    game.tick(stay || waitForCrane ? 0 : 1, true)
+    if (game.stage !== previous)
+      assert.ok(
+        items.every((b) => b.taken),
+        previous.name,
+      )
+    assert.equal(game.falls, 0, game.stage.name + ' near ' + game.x)
+  }
+  assert.ok(game.finished)
+  assert.ok(game.perfect)
+  assert.equal(events.filter((e) => e === 'shower').length, 1)
+  assert.equal(events.filter((e) => e === 'kite').length, 1)
+  assert.equal(events.filter((e) => e === 'horn').length, 1)
+  assert.equal(events.filter((e) => e === 'bell').length, 2)
+  assert.equal(total, 132)
+  assert.equal(game.score, total)
+  assert.equal(events.filter((e) => e === 'enter').length, 10)
+  assert.equal(events.filter((e) => e === 'flag').length, 10)
+  assert.equal(events.filter((e) => e === 'goal').length, 1)
+  assert.equal(events.filter((e) => e === 'win').length, 1)
+})
+
+test('a collision with the first sand worm preserves biscuits and cannot duplicate them', () => {
+  const game = new Run()
+  for (let i = 0; i < 3 / dt && game.falls === 0; i++) game.tick(1, false)
+  assert.equal(game.falls, 1)
+  assert.equal(game.score, 2)
+  for (let i = 0; i < 1 / dt; i++) game.tick(0, false)
+  assert.equal(game.x, 76)
+  for (let i = 0; i < 1.2 / dt; i++) game.tick(1, false)
+  assert.equal(game.score, 2)
+})
+
+test('every checkpoint restarts on a safe platform', () => {
+  const game = new Run()
+  for (const [index, stage] of stages.entries()) {
+    game.enter(index)
+    game.x = stage.restart
+    game.tick(0, false)
+    assert.ok(game.checkpoint)
+    game.fall()
+    for (let i = 0; i < 2 / dt; i++) game.tick(0, false)
+    assert.equal(game.x, stage.restart)
+    assert.ok(game.support)
+    assert.equal(game.falls, index + 1)
+  }
+})
+
+test('a held jump goes higher than a tap', () => {
+  function height(held: boolean) {
+    const game = new Run()
+    game.jump()
+    let peak = 0
+    for (let i = 0; i < 1 / dt; i++) {
+      game.tick(0, held)
+      peak = Math.max(peak, -game.y)
+    }
+    return peak
+  }
+  assert.ok(height(true) > 80)
+  assert.ok(height(false) < 30)
+})
+
+test('close shots clear all eight defenders without jumping and score only once', () => {
+  const events: GameEvent[] = []
+  const game = new Run(
+    (e) => events.push(e),
+    stages.findIndex((s) => s.place === 'beaujoire'),
+  )
+  for (let i = 0; i < 15 / dt && game.onPitch; i++) {
+    if (game.enemies.some((e) => !e.dead && e.x > game.x && e.x - game.x < 55) || game.x > game.goalX - 160)
+      game.action()
+    game.tick(1, false)
+  }
+  assert.equal(game.falls, 0)
+  assert.equal(game.stage.place, 'commerce')
+  assert.equal(events.filter((e) => e === 'kick').length, 9)
+  assert.equal(events.filter((e) => e === 'tackle').length, 8)
+  assert.equal(events.filter((e) => e === 'goal').length, 1)
+  assert.equal(game.shot, undefined)
+})
+
+test('a distant defender blocks the ball and stays up after it returns', () => {
+  const beach = new Run()
+  beach.action()
+  beach.tick(0, false)
+  assert.equal(beach.shot, undefined)
+  const events: GameEvent[] = []
+  const game = new Run(
+    (e) => events.push(e),
+    stages.findIndex((s) => s.place === 'beaujoire'),
+  )
+  game.action()
+  game.tick(-1, false)
+  assert.equal(game.shot?.direction, -1)
+  for (let i = 0; i < 1 / dt; i++) game.tick(0, false)
+  assert.equal(game.shot, undefined)
+  assert.ok(game.enemies.every((e) => !e.dead))
+  game.action()
+  game.tick(1, false)
+  for (let i = 0; i < 1 / dt; i++) game.tick(0, false)
+  assert.equal(events.filter((e) => e === 'block').length, 1)
+  assert.ok(game.enemies.every((e) => !e.dead))
+  assert.equal(game.shot, undefined)
+})
+
+test('springs record their own contact time without delaying takeoff', () => {
+  const game = new Run(undefined, 5)
+  for (const [x, y] of game.stage.springs!) {
+    game.x = x
+    game.y = y
+    game.vy = 0
+    game.tick(0, false)
+    assert.deepEqual(game.lastSpring, { x, y, time: game.clock })
+    assert.equal(game.vy, -550)
+    game.tick(0, false)
+    assert.ok(game.y < y)
+  }
+  game.enter(0)
+  assert.equal(game.lastSpring, undefined)
+})
+
+test('a salt mound gives way and resets after a fall', () => {
+  const game = new Run(
+    undefined,
+    stages.findIndex((s) => s.place === 'guerande'),
+  )
+  const p = game.platforms.find((p) => p.type === 'salt')!
+  game.x = p.x + 20
+  game.y = p.y
+  game.tick(0, false)
+  assert.equal(game.support, p)
+  for (let n = 0; n < 0.3 / dt; n++) game.tick(0, false)
+  assert.equal(game.support, p)
+  const crown = p.y
+  for (let n = 0; n < 0.12 / dt; n++) game.tick(0, false)
+  assert.equal(game.support, undefined)
+  assert.ok(game.y > crown)
+  assert.equal(p.y, crown, 'the mound stays anchored while its top crumbles')
+  for (let n = 0; n < 1 / dt; n++) game.tick(0, false)
+  assert.equal(game.falls, 1)
+  assert.equal(game.platforms.find((p) => p.type === 'salt')!.crackedAt, undefined)
+})
+
+test('foam warns without damage, but the following wave can knock the player down', () => {
+  const game = new Run(
+    undefined,
+    stages.findIndex((s) => s.place === 'brevin'),
+  )
+  game.clock = 2.2
+  const wave = game.waves[0]
+  assert.ok(wave.warning)
+  game.x = wave.x
+  game.y = wave.y
+  game.tick(0, false)
+  assert.equal(game.falls, 0)
+  for (let n = 0; n < 0.45 / dt; n++) game.tick(0, false)
+  assert.equal(game.falls, 1)
+})
+
+test('the castle always opens, but only 132 biscuits earn the secret ending', () => {
+  for (const score of [total - 1, total]) {
+    const events: GameEvent[] = []
+    const game = new Run((e) => events.push(e), stages.length - 1)
+    assert.equal(game.stage.place, 'castle')
+    game.x = game.stage.end
+    game.score = score
+    for (let i = 0; i < 5 / dt; i++) game.tick(1, false)
+    assert.ok(game.finished)
+    assert.equal(game.perfect, score === total)
+    assert.equal(events.filter((e) => e === 'win').length, 1)
+  }
+})
+
+test('a rising container catches falling feet and carries them through a full cycle', () => {
+  const game = new Run(
+    undefined,
+    stages.findIndex((s) => s.place === 'nazaire'),
+  )
+  game.clock = 1.5
+  game.tick(0, false)
+  const p = game.platforms.find((p) => p.lift)!
+  game.support = undefined
+  game.x = p.x + p.w / 2
+  game.y = p.y - 0.25
+  game.vy = 160
+  const feet = game.y
+  game.tick(0, false)
+  assert.ok(p.y < feet, 'the roof moved past the previous foot position')
+  assert.equal(game.support, p)
+  for (let i = 0; i < 3 / dt; i++) {
+    game.tick(0, false)
+    assert.equal(game.support, p)
+    assert.equal(game.y, p.y)
+  }
+  game.jump()
+  game.tick(0, true)
+  assert.ok(game.y < p.y)
+})
+
+test('a descending container cannot catch a player who started below the roof', () => {
+  const game = new Run(
+    undefined,
+    stages.findIndex((s) => s.place === 'nazaire'),
+  )
+  game.tick(0, false)
+  const p = game.platforms.find((p) => p.lift)!
+  game.support = undefined
+  game.x = p.x + p.w / 2
+  game.y = p.y + 0.25
+  game.vy = 160
+  game.tick(0, false)
+  assert.equal(game.support, undefined)
+})
+
+test('sand worms stay on the sand, gulls dive, and both can be stomped', () => {
+  for (const kind of ['worm', 'gull']) {
+    const game = new Run()
+    const enemy = game.enemies.find((e) => e.kind === kind)!
+    const heights = new Set<number>()
+    for (let i = 0; i < 3 / dt; i++) {
+      game.tick(0, false)
+      heights.add(Math.round(enemy.y))
+    }
+    assert.equal(heights.size === 1, kind === 'worm')
+    game.support = undefined
+    game.x = enemy.x
+    game.y = enemy.y - 21
+    game.vy = 320
+    game.tick(0, false)
+    assert.ok(enemy.dead)
+    assert.ok(game.vy < 0)
+    assert.equal(game.falls, 0)
+  }
+})
+
+test('both Guérande shrimp swim below the channel, leap and dive back in', () => {
+  const game = new Run(
+    undefined,
+    stages.findIndex((s) => s.place === 'guerande'),
+  )
+  const shrimp = game.enemies.filter((e) => e.kind === 'shrimp')
+  assert.equal(shrimp.length, 2)
+  const cycles = shrimp.map(() => ({ under: 0, jumps: 0, airborne: false }))
+  for (let i = 0; i < 5 / dt; i++) {
+    game.tick(0, false)
+    shrimp.forEach((e, j) => {
+      const cycle = cycles[j]
+      if (e.y < 0) cycle.airborne = true
+      if (e.y >= channelY + 21) {
+        cycle.under++
+        if (cycle.airborne) cycle.jumps++
+        cycle.airborne = false
+      }
+    })
+  }
+  for (const cycle of cycles) {
+    assert.ok(cycle.under > 2 / dt, 'mostly swimming, not hovering')
+    assert.ok(cycle.jumps >= 2)
+  }
+})
+
+test('Saint-Nazaire arrival holds on the quay and sounds the liner horn once before Saint-Brevin', () => {
+  const events: GameEvent[] = []
+  const game = new Run(
+    (event) => events.push(event),
+    stages.findIndex((s) => s.place === 'nazaire'),
+  )
+  const dock = game.platforms.find((p) => p.type === 'dock')!
+  game.x = game.stage.end - 44
+  game.support = dock
+  for (let i = 0; i < 0.5 / dt; i++) game.tick(1, false)
+  assert.equal(game.support, dock)
+  const stop = game.x
+  assert.ok(stop >= game.stage.end)
+  for (let i = 0; i < 2.5 / dt; i++) game.tick(-1, false)
+  assert.equal(game.x, stop)
+  assert.equal(game.stage.place, 'nazaire')
+  for (let i = 0; i < 0.5 / dt; i++) game.tick(0, false)
+  assert.equal(game.stage.place, 'brevin')
+  assert.equal(game.inPort, 0)
+  assert.deepEqual(
+    events.filter((e) => e === 'horn' || e === 'enter'),
+    ['enter', 'horn', 'enter'],
+  )
+})
+
+test('Biclown stays parked until action, rings on the move and resets after a fall', () => {
+  const events: GameEvent[] = []
+  const game = new Run(
+    (e) => events.push(e),
+    stages.findIndex((s) => s.place === 'commerce'),
+  )
+  const { pickup, dropoff } = game.stage.biclown!
+  game.checkpoint = true
+  game.spawn()
+  game.action()
+  assert.equal(game.onBike, false)
+  for (let n = 0; n < 100 && game.x < pickup + 12; n++) game.tick(1, false)
+  assert.equal(game.bikeDock, pickup)
+  game.action()
+  assert.ok(game.onBike)
+  for (let n = 0; n < 40; n++) game.tick(1, false)
+  assert.ok(game.vx > 200)
+  game.action()
+  assert.ok(game.onBike)
+  game.x = dropoff
+  game.tick(0, false)
+  assert.ok(game.onBike)
+  game.action()
+  assert.equal(game.bikeDock, dropoff)
+  assert.equal(events.filter((e) => e === 'bell').length, 3)
+  game.action()
+  assert.ok(game.onBike)
+  game.fall()
+  game.action()
+  for (let n = 0; n < 1 / dt; n++) game.tick(0, false)
+  assert.equal(game.x, game.stage.restart)
+  assert.equal(game.bikeDock, pickup)
+})
+
+test('three lives per stage, final fall freezes the run, retry resets only the current stage', () => {
+  const game = new Run()
+  game.score = 14
+  game.enter(1)
+  game.items[0].taken = true
+  game.score++
+  game.checkpoint = true
+  for (const left of [2, 1, 0]) {
+    game.fall()
+    game.fall()
+    assert.equal(game.lives, left)
+    assert.equal(game.gameOver, false)
+    for (let i = 0; i < 0.6 / dt; i++) game.tick(0, false)
+    assert.equal(game.gameOver, left === 0)
+    assert.equal(game.score, 15)
+    if (left) assert.equal(game.x, game.stage.restart)
+  }
+  const elapsed = game.elapsed
+  game.tick(1, true)
+  assert.equal(game.elapsed, elapsed)
+  game.retry()
+  assert.equal(game.index, 1)
+  assert.equal(game.lives, 3)
+  assert.equal(game.checkpoint, false)
+  assert.equal(game.score, 14)
+  assert.equal(game.remaining, 14)
+  assert.equal(game.falls, 3)
+  assert.equal(game.elapsed, elapsed)
+  game.fall()
+  game.enter(2)
+  assert.equal(game.lives, 3)
+})

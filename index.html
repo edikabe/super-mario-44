@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#228cec" />
+    <link rel="icon" href="./biscuit.svg" />
+    <title>Super Mario 44 - Voyage en Loire-Atlantique</title>
+  </head>
+  <body>
+    <main>
+      <div id="display">
+        <canvas
+          aria-label="Super Mario 44 - Voyage en Loire-Atlantique — jeu de plateformes. Relie La Baule à Nantes en ramassant les 132 biscuits."
+        ></canvas>
+        <section id="title">
+          <h1 class="sr">Super Mario 44 - Voyage en Loire-Atlantique</h1>
+          <button id="play" class="primary">
+            <svg viewBox="0 0 12 14"><path d="M1 1h2v1h2v1h2v1h2v1h2v4H9v1H7v1H5v1H3v1H1Z" /></svg>Jouer
+          </button>
+        </section>
+        <footer>Edikabe <span>·</span> 2026</footer>
+        <div id="padHint" hidden></div>
+        <div id="stage-title" role="status" aria-atomic="true" hidden>
+          <span></span>
+          <strong></strong>
+        </div>
+        <section id="hud" hidden>
+          <div id="lives" role="img"></div>
+          <div id="count"></div>
+          <div id="place"></div>
+        </section>
+        <div id="help" hidden></div>
+        <section id="credits" aria-live="polite" hidden>
+          <div><strong>La princesse Pêche de Bretagne</strong>« Merci, Mario ! »</div>
+          <div hidden><strong>FIN</strong>Merci d’avoir joué !</div>
+          <div hidden><strong>Edikabe · 2026</strong>Création et réalisation</div>
+          <div hidden>
+            <strong>Voyage en Loire-Atlantique</strong>Musique originale 8 bits · Typographie Jersey 10
+          </div>
+        </section>
+        <section id="overlay" hidden>
+          <div id="panel">
+            <h2></h2>
+            <p></p>
+            <dl id="controls" aria-label="Commandes" hidden></dl>
+            <button id="resume" class="primary">Reprendre</button><button id="home">Accueil</button>
+          </div>
+        </section>
+      </div>
+      <nav>
+        <button id="music" aria-label="Couper la musique">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M5 3H9V2H14V12H13V13H10V12H9V10H10V9H12V5H9V6H7V13H6V14H3V13H2V11H3V10H5Z" />
+            <path class="off" d="M1 0H3L16 13V16H14L1 3Z" />
+          </svg>
+        </button>
+        <button id="sound" aria-label="Couper le son">
+          <svg viewBox="0 0 16 16">
+            <path d="M1 6H4V5H5V4H6V3H8V13H6V12H5V11H4V10H1Z" />
+            <path class="on" d="M10 5h1v1h1v4h-1v1h-1zM12 3h1v1h1v2h1v4h-1v2h-1v1h-1v-2h1V5h-1z" />
+            <path class="off" d="M10 6h2v1h1V6h2v2h-1v1h1v2h-2v-1h-1v1h-2V9h1V8h-1z" />
+          </svg>
+        </button>
+        <button id="screen" aria-label="Plein écran">
+          <svg viewBox="0 0 16 16">
+            <path d="M2 2h5v2H4v3H2zM9 2h5v5h-2V4H9zM2 9h2v3h3v2H2zM12 9h2v5H9v-2h3z" />
+          </svg>
+        </button>
+        <button id="pause" aria-label="Pause" hidden>
+          <svg viewBox="0 0 16 16"><path d="M4 3h3v10H4zM9 3h3v10H9z" /></svg>
+        </button>
+      </nav>
+      <section id="touch" aria-label="Commandes tactiles" hidden>
+        <button data-key="left" aria-label="Gauche">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M2 7h2V5h2V3h2V1h2v5h5v4h-5v5H8v-2H6v-2H4V9H2Z" />
+          </svg>
+        </button>
+        <button data-key="right" aria-label="Droite">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M14 7h-2V5h-2V3H8V1H6v5H1v4h5v5h2v-2h2v-2h2V9h2Z" />
+          </svg>
+        </button>
+        <button data-key="action" aria-label="B · Action">B</button>
+        <button data-key="jump" aria-label="A · Sauter">A</button>
+      </section>
+    </main>
+    <dialog id="rotate" aria-labelledby="rotate-title" aria-describedby="rotate-help">
+      <svg viewBox="0 0 96 76" aria-hidden="true">
+        <path
+          fill="#ffda50"
+          d="M11 45V28h4V18h7v-7h10V7h19v4h5v4h6V8h5v17H48v-5h7v-3h-7v-4H34v4h-9v5h-4v8h-4v15Z"
+        />
+        <path fill="#fff9de" d="M28 34h54v4h4v28h-4v4H28v-4h-4V38h4Z" />
+        <path fill="#228cec" d="M32 39h44v26H32Z" />
+        <path fill="#182444" d="M79 50h4v5h-4Z" />
+        <path fill="#fff9de" d="M38 49h4v-4h8v4h4v4H38Z" />
+        <path fill="#70dc78" d="M32 59h24v-4h20v10H32Z" />
+        <path fill="#875037" d="M32 62h24v-4h20v7H32Z" />
+      </svg>
+      <h2 id="rotate-title">Mode paysage</h2>
+      <p id="rotate-help">Tourne ton appareil ou élargis la fenêtre pour jouer.</p>
+    </dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

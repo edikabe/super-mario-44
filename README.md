@@ -1,0 +1,74 @@
+# 🐘 Super Mario 44 - Voyage en Loire-Atlantique
+
+Un jeu de plateformes en pixel art par **Edikabe**. De La Baule à Nantes, traverse dix tableaux et libère la princesse Pêche de Bretagne au château des ducs de Bretagne. Ramasse les **132 biscuits** (3 × 44) en une traversée pour débloquer la fin secrète. Le compteur à côté du nom de chaque tableau indique ta récolte locale : 14 biscuits à La Baule et à Guérande, 13 dans chacun des huit autres tableaux.
+
+## Jouer
+
+Le jeu se joue en **paysage uniquement**. Sur téléphone et tablette, l’écran de jeu est au format **4:3**, avec les commandes de chaque côté, hors de l’image. Glisse le pouce gauche entre les deux flèches pour changer de direction. À droite, le bouton rouge **A** permet de sauter (maintiens-le pour sauter plus haut), le jaune **B** sert aux actions. Tu peux courir, sauter et tirer en même temps.
+
+Si tu tournes l’appareil en portrait pendant une partie, elle se met en pause. Repasse en paysage puis touche **Reprendre** pour continuer au même endroit.
+
+- **← / →** ou **Q / D** : courir. **Espace**, **Z** ou **↑** : sauter. Garde la touche enfoncée pour les grands sauts.
+- **X**, **S** ou **↓** : action. À la Beaujoire, tire au ballon, même en plein saut. À Commerce, prends ou rends le Biclown près d’une borne, ou fais sonner la sonnette en roulant.
+- **Échap** ou **P** : pause et reprise. La pause rappelle les commandes du périphérique actif.
+- **Note de musique** : si le navigateur bloque la lecture automatique, clique sur **Écouter** pour lancer le thème de l’accueil (« Tous à bord ! »). Ensuite, ce bouton coupe ou réactive la musique 8 bits originale. **Haut-parleur** : coupe ou réactive tout le son.
+- Chaque tableau commence avec **trois vies**. Après une chute, tu repars du dernier drapeau ou du début du tableau, en gardant tes biscuits. À zéro vie, **Réessayer** relance le tableau depuis le début : seuls ses biscuits sont à ramasser de nouveau.
+
+<details>
+<summary>Indices pour les dix tableaux (révèle les surprises du parcours)</summary>
+
+| Tableau | Passage clé |
+| --- | --- |
+| La Baule | Saute par-dessus les vers de sable, surveille les mouettes et fais décoller le cerf-volant. |
+| Marais de Guérande | Traverse les bassins des paludiers, évite les crevettes et saute de tas de sel en tas de sel avant qu’ils ne s’écroulent dans l’eau. |
+| Saint-Nazaire | Longe le pont à haubans, saute entre les conteneurs et évite les chariots élévateurs. Le Queen Mary 2 t’accueille sur les quais. |
+| Saint-Brevin | Repère les poissons, les crabes et l’écume qui annonce les vagues. |
+| Navibus Loire | Embarque deux fois et surveille les mouettes au-dessus de la Loire. |
+| Les Machines de l’île | Évite les engrenages et les drones. Les trois ressorts mènent au Grand Éléphant. Attention à la douche ! |
+| La Beaujoire | Saute par-dessus les huit défenseurs ou tire au moment du tacle pour éviter le contre, puis marque ! |
+| Commerce | Entre les deux trams de la ligne 1, la piste cyclable se parcourt en Biclown. |
+| Biscuiterie LU | Adapte tes élans aux tapis roulants pour éviter les rouleaux et les biscuits au chocolat bondissants. |
+| Château d’Anne de Bretagne | Passe les gardes et les chauves-souris pour ouvrir la herse et libérer la princesse. |
+
+</details>
+
+## Manettes
+
+Connecte une manette à ton ordinateur en USB ou Bluetooth, ouvre le jeu sur `localhost` ou en HTTPS et appuie sur un bouton dans l’onglet actif. Le navigateur doit prendre en charge l’[API Gamepad](https://developer.mozilla.org/fr/docs/Web/API/Gamepad_API). Les manettes Xbox, PlayStation (DualShock 4, DualSense) et Nintendo Switch Pro sont visées lorsque le navigateur les présente avec la disposition standard.
+
+| Action | Xbox | PlayStation | Nintendo Pro |
+| --- | --- | --- | --- |
+| Action | B ou X | Rond ou carré | B ou Y |
+| Valider, sauter | A | Croix | A |
+| Courir, choisir dans les menus | Stick gauche ou croix | Stick gauche ou croix | Stick gauche ou croix |
+| Pause / reprise | Menu | Options | + |
+| Son | Affichage | Share / Create | − |
+
+À l’accueil, appuie sur l’un des quatre boutons de façade ou sur le bouton de pause pour jouer, sans cliquer dans la page. Le jeu passe en pause si la manette utilisée est déconnectée. Suivant le navigateur, clique une fois dans la page pour autoriser le son. Cette prise en charge concerne les **manettes** : les consoles Switch et Switch 2 ne proposent pas de navigateur généraliste pour lancer ce jeu via une URL.
+
+## Développer
+
+Node.js 24+ et npm. Depuis la racine du dépôt :
+
+```sh
+npm ci
+npm run dev       # serveur local Vite
+npm run dev:debug # serveur Vite avec sélecteur de tableaux
+npm test          # tests du parcours et de la physique
+npm run build     # TypeScript strict puis Vite, sortie dans dist/
+npm run preview   # tester le build localement
+```
+
+### Tester un tableau directement
+
+Avec `npm run dev:debug`, ajoute `?menu` pour accéder directement à l’accueil ou choisis un tableau au clavier, à la manette ou à l’écran. Sur un serveur `npm run dev` déjà lancé, ajoute `?debug` à l’URL pour ouvrir le sélecteur ou `?debug=7` pour démarrer à la Beaujoire ou `?debug=8` pour Commerce. Les touches **1 à 9**, puis **0** pour le château, lancent ou relancent un tableau avec les compteurs à zéro. **F2** rouvre la liste. Pour arriver directement devant la borne Biclown, ouvre `?debug=8&fin=biclown`. Pour admirer le Queen Mary 2 à quai, ouvre `?debug=3&fin=port` puis avance vers la droite pour le coup de sirène. Pour voir le dénouement sans refaire le trajet, utilise `?debug=10&fin=simple` ou `?debug=10&fin=132`. Ces raccourcis et les URL de debug sont désactivés dans le build public.
+
+### Ressources
+
+Les poses de Mario et de la princesse sont adaptées de la vidéo de référence fournie pour le prototype. La vidéo elle-même n’est pas distribuée.
+
+La simulation à pas fixe (120 Hz) et le parcours sont dans `src/game.ts`. Le rendu Canvas 2D et les effets Web Audio sont générés par le jeu, sans charger de vidéo ni de piste audio. La police Jersey 10 est fournie localement par Fontsource (SIL OFL 1.1).
+
+## Démo GitHub Pages
+
+Sélectionne **GitHub Actions** dans les réglages Pages du dépôt, puis lance manuellement **Démo GitHub Pages** depuis `main`. Le workflow teste le jeu et ne déploie que `dist/`. Vite génère des URL relatives pour permettre l’hébergement sous `/mario44/`.

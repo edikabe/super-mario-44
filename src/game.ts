@@ -1,0 +1,915 @@
+export type GameEvent =
+  | 'jump'
+  | 'flag'
+  | 'enter'
+  | 'spring'
+  | 'win'
+  | 'goal'
+  | 'fall'
+  | 'biscuit'
+  | 'stomp'
+  | 'kick'
+  | 'tackle'
+  | 'block'
+  | 'shower'
+  | 'kite'
+  | 'horn'
+  | 'bell'
+type Notify = (event: GameEvent, x?: number, y?: number) => void
+export interface Platform {
+  x: number
+  y: number
+  w: number
+  type: 'tram' | 'boat' | 'dock' | 'cycle' | 'quay' | 'belt' | 'pitch' | 'tile' | 'pontoon' | 'salt' | 'lift'
+  lift?: { center: number; range: number }
+  previousY?: number
+  crackedAt?: number
+  speed?: number
+  stop?: number
+  active?: boolean
+}
+export type Place =
+  | 'baule'
+  | 'commerce'
+  | 'beaujoire'
+  | 'lu'
+  | 'navibus'
+  | 'machines'
+  | 'nazaire'
+  | 'guerande'
+  | 'brevin'
+  | 'castle'
+interface Stage {
+  place: Place
+  name: string
+  end: number
+  restart: number
+  platforms: Platform[]
+  biclown?: { pickup: number; dropoff: number }
+  waves?: [number, number][]
+  springs?: [number, number][]
+  enemies: [kind: EnemyKind, x: number, y: number, range: number][]
+  biscuits: [number, number][]
+}
+export type EnemyKind =
+  | 'defender'
+  | 'crab'
+  | 'worm'
+  | 'gull'
+  | 'fish'
+  | 'shrimp'
+  | 'forklift'
+  | 'gear'
+  | 'drone'
+  | 'pigeon'
+  | 'cone'
+  | 'roller'
+  | 'cookie'
+  | 'bat'
+  | 'guard'
+export interface Enemy {
+  kind: EnemyKind
+  homeY: number
+  facing: number
+  start: number
+  range: number
+  x: number
+  y: number
+  dead?: boolean
+  blockedAt?: number
+  launched?: { at: number; direction: number }
+}
+interface Shot {
+  x: number
+  y: number
+  vy: number
+  direction: number
+  age: number
+  exposed?: Enemy
+  rebound?: { x: number; y: number; time: number }
+}
+interface Item {
+  x: number
+  y: number
+  taken: boolean
+}
+// Coordinates are in pixels relative to the quay. A normal leap is 86 px high
+// and covers 148 px; red springs reach 174 px. Platforms are one-way.
+const floor = (x: number, end: number, y = 0, type: Platform['type'] = 'quay', speed = 0): Platform => ({
+  x,
+  w: end - x,
+  y,
+  type,
+  speed,
+})
+const ride = (x: number, y: number, w: number, stop: number, type: 'tram' | 'boat'): Platform => ({
+  x,
+  y,
+  w,
+  stop,
+  type,
+})
+const lift = (x: number, end: number, y: number, range: number): Platform => ({
+  ...floor(x, end, y, 'lift'),
+  lift: { center: y, range },
+})
+const salt = (x: number, end: number, y: number) => floor(x, end, y, 'salt')
+export const channelY = 17
+export const saltDelay = 0.38
+export const stages: Stage[] = [
+  {
+    place: 'baule',
+    name: 'La Baule',
+    end: 2180,
+    restart: 840,
+    platforms: [
+      floor(-20, 308),
+      floor(376, 511, -24),
+      floor(581, 690, -53),
+      floor(760, 1090),
+      floor(1160, 1290, -110),
+      floor(1350, 1460, -56),
+      floor(1525, 1860),
+      floor(1930, 2030, -38),
+      floor(2108, 2470),
+    ],
+    springs: [[1042, 0]],
+    enemies: [
+      ['worm', 291, 0, 6],
+      ['gull', 536, -42, 23],
+      ['crab', 924, 0, 45],
+      ['worm', 1674, 0, 32],
+      ['gull', 2060, -38, 30],
+    ],
+    biscuits: [
+      [190, -24],
+      [252, -24],
+      [304, -103],
+      [342, -105],
+      [385, -54],
+      [533, -133],
+      [700, -151],
+      [745, -158],
+      [916, -109],
+      [1104, -185],
+      [1180, -162],
+      [1664, -110],
+      [1887, -109],
+      [2067, -148],
+    ],
+  },
+  {
+    place: 'guerande',
+    name: 'Marais de Guérande',
+    end: 2490,
+    restart: 900,
+    platforms: [
+      floor(-20, 240),
+      salt(340, 406, -30),
+      salt(500, 566, -80),
+      salt(669, 732, -52),
+      floor(852, 1052),
+      salt(1150, 1212, -52),
+      salt(1316, 1372, -88),
+      salt(1480, 1540, -52),
+      floor(1660, 1960),
+      salt(2058, 2130, -43),
+      salt(2222, 2290, -70),
+      floor(2395, 2620),
+    ],
+    enemies: [
+      ['shrimp', 292, channelY + 32, 10],
+      ['gull', 620, -76, 18],
+      ['crab', 1812, 0, 44],
+      ['shrimp', 2178, channelY + 32, 15],
+      ['gull', 2350, -43, 18],
+    ],
+    biscuits: [
+      [155, -24],
+      [292, -110],
+      [455, -138],
+      [612, -188],
+      [760, -152],
+      [970, -24],
+      [1093, -104],
+      [1138, -100],
+      [1264, -162],
+      [1434, -198],
+      [1798, -108],
+      [2014, -110],
+      [2179, -153],
+      [2341, -180],
+    ],
+  },
+  {
+    place: 'nazaire',
+    name: 'Saint-Nazaire',
+    end: 2780,
+    restart: 906,
+    platforms: [
+      floor(-20, 244),
+      lift(334, 410, -36, 25),
+      lift(509, 589, -53, 31),
+      lift(696, 766, -48, 32),
+      floor(859, 1095),
+      lift(1193, 1265, -51, 25),
+      lift(1365, 1428, -94, 32),
+      lift(1533, 1599, -65, 30),
+      floor(1705, 1995),
+      lift(2086, 2178, -36, 22),
+      lift(2264, 2348, -54, 23),
+      floor(2442, 2880, 0, 'dock'),
+    ],
+    enemies: [
+      ['gull', 452, -35, 19],
+      ['gull', 1140, -22, 12],
+      ['forklift', 1846, 0, 38],
+      ['gull', 2043, -35, 20],
+      ['forklift', 2507, 0, 12],
+    ],
+    biscuits: [
+      [174, -24],
+      [290, -110],
+      [455, -149],
+      [649, -173],
+      [975, -24],
+      [1148, -110],
+      [1330, -182],
+      [1485, -213],
+      [1650, -172],
+      [1846, -109],
+      [2040, -110],
+      [2212, -149],
+      [2388, -163],
+    ],
+  },
+  {
+    place: 'brevin',
+    name: 'Saint-Brevin',
+    end: 2520,
+    restart: 921,
+    platforms: [
+      floor(-20, 248),
+      floor(346, 446, -44, 'pontoon'),
+      floor(544, 752, -8),
+      floor(853, 1090),
+      floor(1184, 1254, -118, 'pontoon'),
+      floor(1368, 1556, -55),
+      floor(1663, 1935),
+      floor(2034, 2140, -45, 'pontoon'),
+      floor(2230, 2600),
+    ],
+    springs: [[1042, 0]],
+    waves: [
+      [648, 0],
+      [1462, 1.1],
+      [1790, 0.5],
+      [2380, 1.3],
+    ],
+    enemies: [
+      ['fish', 290, 12, 18],
+      ['crab', 663, -8, 28],
+      ['gull', 815, -32, 23],
+      ['fish', 1598, 4, 22],
+      ['gull', 1990, -38, 22],
+      ['crab', 2378, 0, 32],
+    ],
+    biscuits: [
+      [143, -24],
+      [289, -108],
+      [494, -153],
+      [648, -118],
+      [804, -118],
+      [963, -72],
+      [1090, -170],
+      [1138, -197],
+      [1462, -163],
+      [1790, -110],
+      [1983, -110],
+      [2186, -155],
+      [2374, -110],
+    ],
+  },
+  {
+    place: 'navibus',
+    name: 'Navibus Loire',
+    end: 2550,
+    restart: 1112,
+    platforms: [
+      floor(-20, 253),
+      floor(325, 411, -35, 'pontoon'),
+      ride(478, -7, 130, 890, 'boat'),
+      floor(1084, 1247),
+      floor(1324, 1432, -51, 'pontoon'),
+      floor(1518, 1620, -37, 'pontoon'),
+      floor(1702, 1980),
+      ride(2050, -28, 118, 2260, 'boat'),
+      floor(2450, 2670),
+    ],
+    enemies: [
+      ['fish', 290, 14, 12],
+      ['gull', 759, -30, 12],
+      ['fish', 1288, 10, 14],
+      ['crab', 1825, 0, 28],
+      ['fish', 2020, 8, 12],
+      ['gull', 2398, -30, 18],
+    ],
+    biscuits: [
+      [158, -24],
+      [284, -109],
+      [445, -144],
+      [577, -31],
+      [731, -111],
+      [780, -103],
+      [984, -81],
+      [1280, -110],
+      [1458, -160],
+      [1637, -146],
+      [1825, -110],
+      [2016, -107],
+      [2404, -136],
+    ],
+  },
+  {
+    place: 'machines',
+    name: 'Les Machines de l’île',
+    end: 2060,
+    restart: 805,
+    platforms: [
+      floor(-20, 309),
+      floor(389, 499, -120),
+      floor(578, 680, -57),
+      floor(759, 1000),
+      floor(1083, 1210, -112),
+      floor(1288, 1580, -57),
+      floor(1672, 1790, -159),
+      floor(1886, 2350, -57),
+    ],
+    springs: [
+      [259, 0],
+      [956, 0],
+      [1545, -57],
+    ],
+    enemies: [
+      ['drone', 338, -88, 24],
+      ['gear', 879, 0, 22],
+      ['drone', 1049, -64, 13],
+      ['gear', 1418, -57, 34],
+      ['drone', 1647, -110, 28],
+      ['gear', 2013, -57, 15],
+    ],
+    biscuits: [
+      [175, -24],
+      [300, -160],
+      [346, -197],
+      [538, -230],
+      [696, -165],
+      [882, -110],
+      [1026, -177],
+      [1168, -145],
+      [1248, -221],
+      [1415, -167],
+      [1617, -249],
+      [1832, -269],
+      [2013, -162],
+    ],
+  },
+  {
+    place: 'beaujoire',
+    name: 'La Beaujoire',
+    end: 2320,
+    restart: 915,
+    platforms: [floor(-20, 2480, 0, 'pitch')],
+    enemies: [
+      ['defender', 332, 0, 30],
+      ['defender', 568, 0, 22],
+      ['defender', 820, 0, 29],
+      ['defender', 1060, 0, 38],
+      ['defender', 1308, 0, 31],
+      ['defender', 1550, 0, 32],
+      ['defender', 1790, 0, 33],
+      ['defender', 2040, 0, 32],
+    ],
+    biscuits: [
+      [170, -24],
+      [332, -110],
+      [568, -110],
+      [782, -98],
+      [820, -110],
+      [1060, -110],
+      [1308, -110],
+      [1550, -110],
+      [1750, -96],
+      [1790, -110],
+      [2040, -110],
+      [2080, -88],
+      [2160, -24],
+    ],
+  },
+  {
+    place: 'commerce',
+    name: 'Commerce',
+    end: 3420,
+    restart: 1130,
+    biclown: { pickup: 1210, dropoff: 2700 },
+    platforms: [
+      floor(-20, 276),
+      ride(332, -34, 180, 838, 'tram'),
+      floor(1060, 1695, 0, 'cycle'),
+      floor(1805, 2235, 0, 'cycle'),
+      floor(2345, 2870, 0, 'cycle'),
+      ride(2950, -42, 180, 3070, 'tram'),
+      floor(3324, 3540),
+    ],
+    enemies: [
+      ['pigeon', 323, -24, 14],
+      ['pigeon', 725, -48, 19],
+      ['cone', 1470, 0, 0],
+      ['pigeon', 2018, -14, 26],
+      ['cone', 2545, 0, 0],
+      ['pigeon', 2925, -32, 12],
+      ['pigeon', 3295, -36, 15],
+    ],
+    biscuits: [
+      [222, -24],
+      [318, -110],
+      [548, -58],
+      [729, -142],
+      [1022, -144],
+      [1470, -110],
+      [1748, -110],
+      [2018, -110],
+      [2290, -110],
+      [2545, -110],
+      [2918, -110],
+      [3140, -66],
+      [3294, -152],
+    ],
+  },
+  {
+    place: 'lu',
+    name: 'Biscuiterie LU',
+    end: 2360,
+    restart: 908,
+    platforms: [
+      floor(-20, 254, 0, 'tile'),
+      floor(318, 521, -35, 'belt', 60),
+      floor(592, 762, -67, 'belt', -45),
+      floor(841, 1112, 0, 'tile'),
+      floor(1190, 1340, -126, 'belt', 50),
+      floor(1420, 1530, -62, 'belt', -48),
+      floor(1610, 1880, 0, 'tile'),
+      floor(1972, 2085, -50, 'belt', -35),
+      floor(2185, 2480, 0, 'tile'),
+    ],
+    springs: [[1078, 0]],
+    enemies: [
+      ['roller', 421, -35, 39],
+      ['cookie', 790, -30, 17],
+      ['roller', 978, 0, 21],
+      ['cookie', 1758, 0, 18],
+      ['roller', 2302, 0, 25],
+    ],
+    biscuits: [
+      [150, -24],
+      [291, -110],
+      [415, -141],
+      [552, -127],
+      [760, -159],
+      [996, -110],
+      [1124, -152],
+      [1160, -192],
+      [1375, -236],
+      [1570, -172],
+      [1756, -110],
+      [1932, -110],
+      [2142, -160],
+    ],
+  },
+  {
+    place: 'castle',
+    name: 'Château d’Anne de Bretagne',
+    end: 2300,
+    restart: 844,
+    platforms: [
+      floor(-20, 260),
+      floor(361, 436, -48),
+      floor(537, 617, -92),
+      floor(722, 1028),
+      floor(1112, 1226, -125),
+      floor(1333, 1410, -68),
+      floor(1528, 1800),
+      floor(1902, 1978, -46),
+      floor(2082, 2640),
+    ],
+    springs: [[986, 0]],
+    enemies: [
+      ['bat', 310, -32, 13],
+      ['guard', 772, 0, 23],
+      ['bat', 1058, -97, 22],
+      ['guard', 1656, 0, 31],
+      ['bat', 1868, -38, 17],
+      ['guard', 2199, 0, 22],
+    ],
+    biscuits: [
+      [152, -24],
+      [315, -110],
+      [495, -157],
+      [579, -116],
+      [665, -201],
+      [905, -24],
+      [1040, -177],
+      [1080, -197],
+      [1294, -232],
+      [1656, -110],
+      [1850, -110],
+      [2035, -156],
+      [2198, -110],
+    ],
+  },
+]
+export const total = stages.reduce((n, s) => n + s.biscuits.length, 0)
+function moveEnemy(e: Enemy, t: number) {
+  const phase = t * 2 + e.start
+  const flight = e.kind === 'gull' || e.kind === 'bat' || e.kind === 'drone' || e.kind === 'pigeon'
+  const stride = e.kind === 'worm' ? phase * 0.53 : e.kind === 'gear' ? phase * 1.35 : phase
+  e.x = e.start + e.range * Math.sin(stride)
+  e.facing = Math.cos(stride) < 0 ? -1 : 1
+  if (flight) {
+    const dive = e.kind === 'drone' ? 10 : e.kind === 'bat' ? 20 : 15
+    e.y = e.homeY + dive * Math.sin(phase * 1.4)
+  } else if (e.kind === 'shrimp') {
+    // Swim between the banks. Breach in a short arc, never stop at the surface.
+    const swim = (t + e.start * 0.017) / 2.2
+    const jump = ((swim % 1) - 0.5) * 5
+    e.x = e.start + e.range * Math.cos(swim * Math.PI)
+    e.facing = Math.sin(swim * Math.PI) > 0 ? -1 : 1
+    e.y = e.homeY - 70 * Math.max(0, 1 - jump * jump) + 2 * Math.sin(phase * 2)
+  } else if (e.kind === 'fish' || e.kind === 'cookie') {
+    const height = e.kind === 'fish' ? 48 : 22
+    e.y = e.homeY - height * Math.max(0, Math.sin(phase * 1.25))
+  }
+}
+export const dt = 1 / 120
+export const stageLives = 3
+export class Run {
+  private emit: Notify
+  score = 0
+  elapsed = 0
+  falls = 0
+  lives = stageLives
+  finished = false
+  shower = 0
+  kite = 0
+  inPort = 0
+  bikeDock?: number
+  get onBike() {
+    return !!this.stage.biclown && this.bikeDock === undefined
+  }
+  index = 0
+  stage = stages[0]
+  clock = 0
+  checkpoint = false
+  goalTime: number | null = null
+  goalFrom = { x: 0, y: 0 }
+  shot?: Shot
+  private kickRequested = false
+  items: Item[] = []
+  platforms: Platform[] = []
+  enemies: Enemy[] = []
+  support?: Platform
+  x = 0
+  y = 0
+  vx = 0
+  vy = 0
+  face = 1
+  wait = 0
+  private buffer = 0
+  private grace = 0
+  lastSpring?: { x: number; y: number; time: number }
+  private spring = false
+  private carrier?: Platform
+  constructor(emit: Notify = () => {}, initialStage = 0) {
+    this.emit = emit
+    this.enter(initialStage)
+  }
+  get gameOver() {
+    return this.lives === 0 && !this.wait
+  }
+  retry() {
+    if (!this.gameOver) return
+    // Replay only this stage: its biscuits become available again, not duplicates.
+    this.score -= this.items.length - this.remaining
+    this.enter(this.index)
+  }
+  enter(index: number) {
+    this.lives = stageLives
+    this.shower = 0
+    this.kite = 0
+    this.inPort = 0
+    this.index = index
+    this.stage = stages[index]
+    this.clock = 0
+    this.checkpoint = false
+    this.items = this.stage.biscuits.map(([x, y]) => ({ x, y, taken: false }))
+    this.spawn()
+    this.emit('enter')
+  }
+  spawn() {
+    this.bikeDock = this.stage.biclown?.pickup
+    this.lastSpring = undefined
+    this.goalTime = null
+    this.shot = undefined
+    this.kickRequested = false
+    this.platforms = this.stage.platforms.map((p) => ({ ...p }))
+    this.enemies = this.stage.enemies.map(([kind, start, y, range]) => ({
+      kind,
+      x: start,
+      start,
+      y,
+      homeY: y,
+      facing: -1,
+      range,
+    }))
+    this.x = this.checkpoint ? this.stage.restart : 76
+    this.y = 0
+    this.vx = 0
+    this.vy = 0
+    this.face = 1
+    this.support = this.platforms.find((p) => p.x <= this.x && p.x + p.w >= this.x)
+    this.buffer = 0
+    this.grace = 0
+    this.spring = false
+    this.wait = 0
+    this.carrier = undefined
+  }
+  get goalX() {
+    return this.stage.end - 70
+  }
+  get onPitch() {
+    return this.stage.platforms[0].type === 'pitch'
+  }
+  isTackling(enemy: Enemy) {
+    return this.onPitch && !enemy.dead && Math.abs(enemy.x - this.x) < 76
+  }
+  action() {
+    if (this.wait || this.gameOver || this.finished) return
+    if (this.onPitch && !this.shot && this.goalTime === null) this.kickRequested = true
+    const lane = this.stage.biclown
+    if (!lane) return
+    const dock =
+      this.support?.type === 'cycle'
+        ? [lane.pickup, lane.dropoff].find((x) => Math.abs(this.x - x) <= 52)
+        : undefined
+    if (this.onBike) {
+      // Away from a dock, B only rings the bell, including during jumps.
+      if (dock !== undefined) this.bikeDock = dock
+    } else if (dock !== undefined && this.bikeDock === dock) {
+      this.bikeDock = undefined
+    } else return
+    this.emit('bell', this.x, this.y - 32)
+  }
+  private scoreGoal(x: number, y: number) {
+    this.goalTime = this.clock
+    this.goalFrom = { x, y }
+    this.shot = undefined
+    this.emit('goal', this.goalX + 20, -29)
+  }
+  // One ball: a low shot, then a short arc back to the moving player's feet.
+  private advanceBall() {
+    if (this.goalTime !== null) return
+    const footX = this.x + this.face * 20,
+      footY = this.y - 11
+    if (this.kickRequested) {
+      this.kickRequested = false
+      // Judge the timing at the kick, not after Mario runs closer to the defender.
+      this.shot = {
+        x: footX,
+        y: footY,
+        vy: this.support ? -110 : 60,
+        direction: this.face,
+        age: 0,
+        exposed: this.enemies.find((e) => this.isTackling(e)),
+      }
+      this.emit('kick', footX, footY)
+    }
+    const ball = this.shot
+    if (!ball) {
+      if (this.x > this.goalX - 90) this.scoreGoal(footX, footY)
+      return
+    }
+    ball.age += dt
+    if (ball.rebound) {
+      const { x, y, time } = ball.rebound
+      const p = Math.min(1, (ball.age - time) / 0.32)
+      ball.x = x + (footX - x) * p
+      ball.y = y + (footY - y) * p - 45 * Math.sin(p * Math.PI)
+      if (p === 1) this.shot = undefined
+      return
+    }
+    ball.x += ball.direction * 600 * dt
+    ball.vy += 1250 * dt
+    ball.y += ball.vy * dt
+    if (ball.y >= -10) {
+      ball.y = -10
+      ball.vy = -Math.min(105, ball.vy * 0.65)
+    }
+    if (ball.direction > 0 && ball.x >= this.goalX && ball.y >= -61) {
+      this.scoreGoal(ball.x, ball.y)
+      return
+    }
+    const hit = this.enemies.find(
+      (e) => !e.dead && Math.abs(e.x - ball.x) < 23 && Math.abs(e.y - 14 - ball.y) < 22,
+    )
+    if (hit && hit === ball.exposed) {
+      hit.dead = true
+      hit.launched = { at: this.clock, direction: ball.direction }
+      this.emit('tackle', hit.x, hit.y - 16)
+    } else if (hit) {
+      hit.blockedAt = this.clock
+      this.emit('block', ball.x, ball.y)
+    }
+    if (hit || ball.age >= 0.48 || ball.x <= 10 || ball.x >= this.goalX + 50) {
+      ball.rebound = { x: ball.x, y: ball.y, time: ball.age }
+    }
+  }
+  get perfect() {
+    return this.score === total
+  }
+  get remaining() {
+    return this.items.filter((item) => !item.taken).length
+  }
+  private movePlatforms(axis: number) {
+    for (const p of this.platforms) {
+      if (p.lift) {
+        p.previousY = p.y
+        p.y = p.lift.center + Math.sin(this.clock * 2.7 + p.x * 0.018) * p.lift.range
+        if (this.support === p) this.y = p.y
+      }
+      if (this.support === p && p.crackedAt !== undefined && this.clock - p.crackedAt >= saltDelay)
+        this.support = undefined
+      if (!p.stop || !p.active) continue
+      const dx = Math.min(p.stop - p.x, dt * 114)
+      p.x += dx
+      if (this.support === p || (this.carrier === p && !axis)) this.x += dx
+    }
+  }
+  // The foam at the base warns of the next wave. Both drawing and collision
+  // use the same height, including while it recedes.
+  get waves() {
+    if (!this.stage.waves) return []
+    return this.stage.waves.map(([x, offset]) => {
+      const y = this.platforms.find((p) => p.x <= x && x < p.x + p.w)!.y
+      const phase = (this.clock + offset) % 2.5
+      const height = phase < 1 ? 68 * Math.sin(phase * Math.PI) : 0
+      return { x, y, height, warning: phase > 1.92 }
+    })
+  }
+  jump() {
+    this.buffer = 0.13
+  }
+  fall() {
+    if (this.wait || !this.lives || this.finished) return
+    this.lives--
+    this.wait = 0.42
+    this.falls++
+    this.emit('fall', this.x, Math.min(33, this.y))
+  }
+  tick(axis: number, held: boolean) {
+    if (this.finished || this.gameOver) return
+    if (this.inPort > 0) {
+      this.inPort += dt
+      if (this.inPort >= 3) this.enter(this.index + 1)
+      return
+    }
+    if (this.kite > 0) {
+      this.kite += dt
+      if (this.kite >= 1.8) this.enter(this.index + 1)
+      return
+    }
+    if (this.shower > 0) {
+      this.shower += dt
+      if (this.shower >= 3.2) this.enter(this.index + 1)
+      return
+    }
+    this.clock += dt
+    this.elapsed += dt
+    if (this.wait > 0) {
+      this.wait = Math.max(0, this.wait - dt)
+      if (!this.wait && this.lives) this.spawn()
+      return
+    }
+    const oldY = this.y
+    this.movePlatforms(axis)
+    if (axis) this.face = axis
+    const accel = this.onBike ? (this.support ? 1050 : 710) : this.support ? 1740 : 1110
+    const target = axis * (this.onBike ? 244 : this.onPitch ? 195 : 166)
+    this.vx += Math.max(-accel * dt, Math.min(accel * dt, target - this.vx))
+    if (this.support) this.grace = 0.095
+    if (this.buffer > 0 && this.grace > 0) {
+      this.carrier = this.support?.stop ? this.support : undefined
+      this.vy = -388
+      this.support = undefined
+      this.buffer = 0
+      this.grace = 0
+      this.spring = false
+      this.emit('jump', this.x, this.y)
+    }
+    this.buffer -= dt
+    this.grace -= dt
+    this.x = Math.max(10, this.x + dt * (this.vx + (this.support?.speed || 0)))
+    this.x = Math.min(this.x, this.stage.end + 24)
+    // Prevent walking off a moving vehicle by accident. Jumping is still free.
+    if (this.support?.stop && this.support.x < this.support.stop)
+      this.x = Math.min(this.x, this.support.x + this.support.w - 12)
+    if (!held && !this.spring && this.vy < -210) this.vy = -210
+    this.vy += 860 * dt
+    this.y += this.vy * dt
+    this.support = undefined
+    for (const p of this.platforms) {
+      if (this.x < p.x - 6 || this.x > p.x + p.w + 6) continue
+      // Compare feet and roof at matching instants, even when both moved this tick.
+      if (oldY > (p.previousY ?? p.y) || this.y < p.y) continue
+      if (p.crackedAt !== undefined && this.clock - p.crackedAt >= saltDelay) continue
+      if (p.type === 'salt') p.crackedAt ??= this.clock
+      this.y = p.y
+      this.vy = 0
+      this.support = p
+      this.carrier = undefined
+      p.active = true
+    }
+    if (this.support) {
+      if (!this.checkpoint && this.x >= this.stage.restart) {
+        this.checkpoint = true
+        this.emit('flag', this.stage.restart, -30)
+      }
+      for (const [x, y] of this.stage.springs ?? []) {
+        if (this.y === y && Math.abs(this.x - x) < 16) {
+          this.vy = -550
+          this.support = undefined
+          this.spring = true
+          this.grace = 0
+          this.lastSpring = { x, y, time: this.clock }
+          this.emit('spring', x, y)
+        }
+      }
+    }
+    for (const b of this.items) {
+      if (!b.taken && Math.abs(b.x - this.x) < 19 && Math.abs(b.y - this.y + 15) < 24) {
+        b.taken = true
+        this.score++
+        this.emit('biscuit', b.x, b.y)
+      }
+    }
+    if (
+      this.y > 52 ||
+      (this.stage.waves &&
+        this.waves.some((w) => w.height > 4 && Math.abs(w.x - this.x) < 19 && this.y > w.y - w.height))
+    ) {
+      this.fall()
+      return
+    }
+    for (const e of this.enemies) {
+      if (!e.dead) moveEnemy(e, this.clock)
+    }
+    // Resolve a last-moment shot before checking the sliding tackle.
+    if (this.onPitch) this.advanceBall()
+    for (const e of this.enemies) {
+      if (e.dead) continue
+      if (
+        Math.abs(this.x - e.x) > (this.onBike ? 26 : 19) ||
+        this.y < e.y - 20 ||
+        this.y > e.y + (this.onBike ? 40 : 24)
+      )
+        continue
+      if (oldY <= e.y - 14 && this.vy >= 0 && !this.onPitch) {
+        e.dead = true
+        this.vy = -285
+        this.spring = true
+        this.emit('stomp', e.x, e.y - 10)
+      } else {
+        this.fall()
+        return
+      }
+    }
+    if (this.x >= this.stage.end && this.support) {
+      if (this.index === stages.length - 1) {
+        this.face = 1
+        this.finished = true
+        this.emit('win', this.x, this.y - 32)
+      } else if (this.stage.place === 'baule') {
+        this.kite = dt
+        this.vx = 0
+        this.emit('kite', this.x, this.y - 32)
+      } else if (this.stage.place === 'nazaire') {
+        this.inPort = dt
+        this.vx = 0
+        this.emit('horn', this.x, this.y - 32)
+      } else if (this.stage.place === 'machines') {
+        this.shower = dt
+        this.vx = 0
+        this.emit('shower', this.x, this.y - 32)
+      } else this.enter(this.index + 1)
+    }
+  }
+}

@@ -1,0 +1,53 @@
+#stage-picker {
+  color: var(--cream);
+  background: #243862;
+  padding: clamp(12px, 2.5vh, 30px) 20px;
+  border: 3px solid var(--cream);
+  box-shadow: 0 0 0 6px var(--dark);
+  width: min(92vw, 450px);
+  text-align: center;
+  max-height: 94dvh;
+  touch-action: pan-y;
+}
+#stage-picker::backdrop {
+  background: #121c3db3;
+}
+#stage-picker h2 {
+  font-size: clamp(25px, 6vh, 42px);
+}
+#stage-picker p {
+  font-size: clamp(15px, 3.8vw, 20px);
+  margin: 0;
+}
+#stage-picker button {
+  margin: clamp(5px, 1.4vh, 14px) auto 0;
+  width: 100%;
+  height: clamp(23px, 5vh, 46px);
+  background: #182444;
+  box-shadow: none;
+  font-size: clamp(17px, 4.3vh, 30px);
+  justify-content: start;
+  padding-left: 16px;
+  touch-action: pan-y;
+}
+#stage-picker button:focus,
+#stage-picker button:hover {
+  background: #e44a31;
+  outline: 2px solid #ffdc50;
+  outline-offset: 1px;
+}
+#stage-picker button:last-child {
+  width: auto;
+  padding: 0 20px;
+  font-size: 20px;
+}
+nav button[title^='Debug'] {
+  font-size: calc(16 * var(--u));
+  color: #ffdc50;
+}
+
+.portable nav button[title^='Debug'] {
+  top: auto;
+  bottom: max(7%, var(--chin));
+  left: calc(var(--thumb-x) - var(--nav-key) / 2);
+}

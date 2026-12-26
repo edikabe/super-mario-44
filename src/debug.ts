@@ -1,0 +1,107 @@
+import './debug.css'
+import { stages, total, type Run } from './game.ts'
+
+/** Development only: direct links and a small level picker. */
+export function stagePicker(launch: (index: number) => Run, resetInput: () => void) {
+  const url = new URL(location.href)
+  const dialog = document.createElement('dialog')
+  dialog.id = 'stage-picker'
+  dialog.setAttribute('aria-label', 'Choisir un tableau')
+  dialog.innerHTML = `<h2>Choisir un tableau</h2><p>DEBUG · 1 à 9 puis 0 pour le château · F2 pour revenir</p>`
+  const trigger = document.createElement('button')
+  trigger.textContent = 'F2'
+  trigger.title = 'Debug : choisir un tableau (F2)'
+  trigger.setAttribute('aria-label', trigger.title)
+  document.querySelector('nav')!.prepend(trigger)
+  document.querySelector('main')!.append(dialog)
+  const buttons = stages.map(({ name }, i) => {
+    const button = document.createElement('button')
+    button.textContent = `${i + 1} · ${name}`
+    button.onclick = () => load(i)
+    dialog.append(button)
+    return button
+  })
+  const close = document.createElement('button')
+  close.textContent = 'Fermer'
+  close.onclick = () => dialog.close()
+  dialog.append(close)
+  buttons.push(close)
+  function load(index: number, ending: string | null = null) {
+    dialog.close()
+    if (!ending) url.searchParams.delete('fin')
+    url.searchParams.set('debug', String(index + 1))
+    history.replaceState(null, '', url)
+    const run = launch(index)
+    if (run.stage.biclown && ending === 'biclown') {
+      run.checkpoint = true
+      run.clock = 4
+      run.spawn()
+    }
+    if (run.stage.place === 'nazaire' && ending === 'port') {
+      run.checkpoint = true
+      run.clock = 4
+      run.x = run.stage.end - 20
+      run.support = run.platforms.find((p) => p.type === 'dock')
+    }
+    if (
+      run.stage.place === 'castle' &&
+      (ending === '44' || ending === String(total) || ending === 'simple')
+    ) {
+      run.score = ending === 'simple' ? total - 1 : total
+      for (const b of run.items) b.taken = true
+      run.checkpoint = true
+      run.x = run.stage.end
+    }
+  }
+  function toggle() {
+    if (dialog.open) {
+      dialog.close()
+      return
+    }
+    resetInput()
+    dialog.showModal()
+    const i = Number(url.searchParams.get('debug')) - 1
+    ;(buttons[i] ?? buttons[0]).focus()
+  }
+  trigger.onclick = toggle
+  function navigate(step: number) {
+    const i = buttons.findIndex((b) => b === document.activeElement)
+    buttons[(i + step + buttons.length) % buttons.length].focus()
+  }
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return
+      const digit = Number(e.code.match(/^(?:Digit|Numpad)(\d)$/)?.[1])
+      const num = digit === 0 ? 10 : digit
+      if (num >= 1 && num <= stages.length) {
+        if (!e.repeat) load(num - 1)
+      } else if (e.code === 'F2') {
+        if (!e.repeat) toggle()
+      } else if (dialog.open) {
+        if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'KeyZ') navigate(-1)
+        else if (e.code === 'ArrowDown' || e.code === 'KeyS') navigate(1)
+        else {
+          e.stopImmediatePropagation()
+          return
+        }
+      } else return
+      e.preventDefault()
+      e.stopImmediatePropagation()
+    },
+    true,
+  )
+  const initial = Number(url.searchParams.get('debug'))
+  if (Number.isInteger(initial) && initial >= 1 && initial <= stages.length)
+    load(initial - 1, url.searchParams.get('fin'))
+  else if (!url.searchParams.has('menu')) toggle()
+  return {
+    get open() {
+      return dialog.open
+    },
+    control(pad: { up: boolean; down: boolean; play: boolean }) {
+      if (pad.up || pad.down) navigate(pad.down ? 1 : -1)
+      if (pad.play) buttons.find((b) => b === document.activeElement)?.click()
+    },
+  }
+}
