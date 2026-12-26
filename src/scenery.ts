@@ -1,23 +1,6 @@
+import { cloud } from './clouds.ts'
 import { rect as r, dot, oval, poly, line, at, layer, rng, gradient, white, ink, text } from './pixels.ts'
 
-export function cloud(x: number, y: number, size: number, seed: number) {
-  const rand = rng(seed),
-    lobes = []
-  for (let i = -size; i <= size; i += 6) {
-    const h = (size - Math.abs(i)) * 0.51
-    lobes.push([i, rand(6), Math.floor(h * 0.55 + rand(9) + 3)])
-  }
-  for (const [dy, c] of [
-    [6, '#8ad9ed'],
-    [3, '#ffdec6'],
-    [0, '#fff9de'],
-  ] as const) {
-    for (const [i, z, s] of lobes) oval(x + i, y + dy - z, s, s, c)
-    r(x - size - 10, y + dy, 2 * size + 20, 4, c)
-  }
-  for (let i = 0; i < 8; i++)
-    r(x - size - 28 + rand(size * 2 + 32), y + rand(18) - 3, rand(35) + 8, 1 + rand(3), '#fff9de')
-}
 function titan(x: number, y: number) {
   const d = '#9d6262',
     mid = '#e8903b',
@@ -216,15 +199,15 @@ export function scenery(w: number, h: number, base: number) {
     ] as const)
       dot(sunX, sunY, s, c)
     if (h > 530) {
-      cloud(19, y - 336, 47, 45)
-      cloud(w - 24, 112, 65, 57)
+      cloud(30, y - 336, 'puff')
+      cloud(w - 42, 112, 'bank')
     }
-    cloud(-8, y - 153, 63, 5)
-    cloud(w - 16, y - 136, 75, 8)
-    cloud(w * 0.46, y - 103, 46, 6)
-    cloud(w * 0.82, y - 101, 55, 9)
+    cloud(31, y - 218, 'puff')
+    cloud(w - 28, y - 174, 'puff')
+    cloud(w * 0.56, y - 154, 'wisp', 'haze')
+    cloud(w * 0.82, y - 93, 'wisp', 'haze')
     const rand = rng(120)
-    for (let i = -20; i < w + 40; i += 60) cloud(i, y - 44 - rand(25), 38 + rand(36), rand(990))
+    for (let i = 10; i < w; i += 93) cloud(i, y - 49 - rand(32), rand(2) ? 'bank' : 'wisp', 'haze')
     r(0, y, w, h - y, gradient(y, h - y, '#48b9cc', '#258ccc', '#22569c', '#212d68'))
     for (let i = 0; i < w * 2; i++) {
       const u = rand(w),
@@ -262,7 +245,10 @@ export function scenery(w: number, h: number, base: number) {
 function street(w: number, h: number, y: number) {
   const rand = rng(7)
   r(0, 0, w, h, gradient(0, y, '#2ca2ea', '#8ae7fa', '#ffefc3'))
-  for (let i = 0; i < w; i += 175) cloud(i, y - 171 - rand(35), 64, rand(400))
+  for (let x = 48; x < w; x += 211) {
+    cloud(x, y - 179 - rand(38), rand(2) ? 'puff' : 'bank')
+    cloud(x + 103, y - 157 - rand(25), 'wisp', 'haze')
+  }
   at(0, y, () => {
     houses(w, true)
     for (let i = 0; i < w; i += 120) {

@@ -52,9 +52,6 @@ function saltEffect(run: Run, t: number) {
       y = run.y - 25 + Math.sin(t * 5) * 3
     dot(x, y, 8, '#23edff64')
     shard(x, y)
-    r(x - 10, y + 9, 20, 5, ink)
-    r(x - 9, y + 10, 18, 3, '#33466d')
-    r(x - 9, y + 10, Math.ceil(18 * run.saltPower), 3, run.saltPower < 0.25 ? '#ffbf43' : '#63ffff')
   }
   for (const { x, y, target, direction } of run.shards) {
     const angle = target ? Math.atan2(target.y - 14 - y, target.x - x) : direction === 1 ? 0 : Math.PI
@@ -251,15 +248,13 @@ export function world(run: Run, w: number, h: number, base: number) {
     if (!panorama && !run.onPitch && i !== 'nazaire') sign(run.stage.end - 16, 224)
   })
   return (t: number, effects: Particle[], arrival = 0, actionKey = 'X') => {
-    let focus = run.x - w * 0.32
-    if (run.shot?.fire) {
-      const x = run.shot.x
-      focus = Math.max(x - w * 0.61, Math.min(focus, x - w * 0.28))
-    } else if (run.goalTime !== null) focus = width - w
+    const focus = run.goalTime !== null ? width - w : run.x - w * 0.32
+    const loose = run.shot?.clearance
     const cam = round(
       Math.max(
         0,
         Math.min(
+          loose ? loose.target - 36 : Infinity,
           focus + (panorama ? Math.max(0, run.x - run.stage.end + 165) * 0.62 : 0),
           i === 'castle' ? run.stage.end - w / 2 + 26 : width - w,
         ),
@@ -319,7 +314,7 @@ export function world(run: Run, w: number, h: number, base: number) {
           feetY,
           run.face,
           t,
-          run.shot && (run.shot.fire || run.shot.age < 0.15)
+          run.shot && !run.shot.clearance && run.shot.age < 0.15
             ? 'kick'
             : !run.support
               ? 'air'

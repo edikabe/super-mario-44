@@ -47,7 +47,13 @@
             <h2></h2>
             <p></p>
             <dl id="controls" aria-label="Commandes" hidden></dl>
-            <button id="resume" class="primary">Reprendre</button><button id="home">Accueil</button>
+            <button id="resume" class="primary">Reprendre</button>
+            <button id="home">
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M1 6h2V4h2V2h2v4h6v2h2v6H6v-2h6V9H7v3H5v-2H3V8H1Z" />
+              </svg>
+              Retour au menu principal
+            </button>
           </div>
         </section>
       </div>
@@ -75,18 +81,43 @@
         </button>
       </nav>
       <section id="touch" aria-label="Commandes tactiles" hidden>
-        <button data-key="left" aria-label="Gauche">
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M2 7h2V5h2V3h2V1h2v5h5v4h-5v5H8v-2H6v-2H4V9H2Z" />
+        <div class="dpad">
+          <button data-key="left" aria-label="Gauche"></button>
+          <button data-key="right" aria-label="Droite"></button>
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <defs>
+              <linearGradient id="pad-face" x1="0" y1="0" x2="0.35" y2="1">
+                <stop stop-color="#f3f4fc" />
+                <stop offset="1" stop-color="#a5abc6" />
+              </linearGradient>
+              <linearGradient id="pivot" x1="0" y1="0" x2="0" y2="1">
+                <stop stop-color="#747a97" />
+                <stop offset="1" stop-color="#c6cbe1" />
+              </linearGradient>
+              <path
+                id="cross"
+                d="M44 5h32q3 0 3 3v32h32q3 0 3 3v31q0 3-3 3H79v32q0 3-3 3H44q-3 0-3-3V77H9q-3 0-3-3V43q0-3 3-3h32V8q0-3 3-3Z"
+              />
+            </defs>
+            <use href="#cross" y="2" stroke="#201c43" stroke-width="8" />
+            <use href="#cross" y="4" fill="#777994" />
+            <use href="#cross" fill="url(#pad-face)" stroke="#eef0ff" stroke-width="1.5" />
+            <circle cx="60" cy="60" r="11" fill="#f2f4ff" />
+            <circle cx="60" cy="58" r="11" fill="url(#pivot)" />
+            <path
+              d="M50 18h20m-20 6h20m-20 69h20m-20 6h20"
+              stroke="#9298b1"
+              stroke-width="2.5"
+              stroke-linecap="round"
+            />
+            <path class="west" d="M14 59l15-11v22Z" />
+            <path class="east" d="M106 59L91 48v22Z" />
           </svg>
-        </button>
-        <button data-key="right" aria-label="Droite">
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M14 7h-2V5h-2V3H8V1H6v5H1v4h5v5h2v-2h2v-2h2V9h2Z" />
-          </svg>
-        </button>
-        <button data-key="action" aria-label="B · Action">B</button>
-        <button data-key="jump" aria-label="A · Sauter">A</button>
+        </div>
+        <div class="face-keys">
+          <button data-key="action" aria-label="B · Action">B</button>
+          <button data-key="jump" aria-label="A · Sauter">A</button>
+        </div>
       </section>
     </main>
     <dialog id="rotate" aria-labelledby="rotate-title" aria-describedby="rotate-help">

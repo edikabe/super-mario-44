@@ -1,3 +1,4 @@
+import { cloud, wisps } from './clouds.ts'
 import { rect as r, dot, poly, line, at, layer, white, ink, text, rng, gradient } from './pixels.ts'
 import type { Platform, Run } from './game.ts'
 
@@ -8,11 +9,8 @@ export function brevin(w: number, h: number, base: number) {
     const rand = rng(14)
     const colors = ['#229be3', '#a0e3ff', '#fff3b7']
     r(0, 0, width, h, gradient(0, horizon, ...colors))
-    for (let n = 0; n < 380; n++) {
-      const a = rand(width),
-        b = rand(horizon)
-      if (b > horizon - 120) r(a, b, rand(74), 1 + rand(4), '#fff3d950')
-    }
+    wisps(width, horizon, 14)
+    for (let x = 73; x < width; x += 222) cloud(x, horizon - 123 - rand(26), rand(2) ? 'bank' : 'puff')
     for (const x of [198, 839]) {
       dot(x, horizon - 139, 45, '#ffebc343')
       dot(x, horizon - 139, 29, '#fffbdd')

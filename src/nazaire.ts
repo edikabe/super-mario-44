@@ -1,3 +1,4 @@
+import { cloud, wisps } from './clouds.ts'
 import {
   rect as r,
   dot,
@@ -155,7 +156,9 @@ export function estuary(w: number, h: number, base: number, lastCam: number) {
   const sky = layer(width, h, () => {
     const rand = rng(14)
     r(0, 0, width, h, gradient(0, horizon, '#7057b1', '#f28a85', '#ffe490'))
-    for (let i = 0; i < 260; i++) r(rand(width), rand(horizon), rand(74), 1 + rand(3), '#ffedd92e')
+    wisps(width, horizon, 14, 'peach', 158)
+    for (let x = 49; x < width; x += 276)
+      cloud(x, horizon - 131 - rand(26), rand(2) ? 'bank' : 'puff', 'dusk')
     dot(158, horizon - 117, 36, '#ffdf9a55')
     dot(158, horizon - 117, 24, '#fff2bb')
     for (let x = 0; x < width; x += 9) {

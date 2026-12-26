@@ -227,7 +227,70 @@ function explosion(x: number, y: number, age: number) {
     dot(u, v, Math.round(size * 0.45), '#fff992')
   }
 }
+// The keeper sets his feet and tucks in his elbows. Only a save takes him off his feet.
+function goalkeeper(run: Run) {
+  const keeper = run.keeper
+  const { x } = keeper
+  // Put both gloves on his head when the crowd celebrates.
+  const conceded = run.goalTime === null ? 0 : Math.min(1, (run.clock - run.goalTime) / 0.42)
+  const low = keeper.low * (1 - conceded),
+    dive = keeper.dive * (1 - conceded)
+  const kit = squad[1]
+  const palette = {
+    '#': ink,
+    s: kit.skin,
+    d: kit.shade,
+    h: kit.hair,
+    t: kit.trim,
+    k: '#12162e',
+    w: white,
+    r: '#1de4eb',
+    R: '#0786bf',
+    n: '#142244',
+    b: '#3958be',
+  }
+  const shift = Math.round(conceded * 2)
+  const step = Math.floor(run.clock * 8) % 4
+  const stance = dive > 0.1 ? 1 : conceded || low === 1 || step < 2 ? 0 : 2
+  const height = 2 - 0.62 * low * (1 - dive)
+  oval(x, 1, 14 + 9 * dive, 2, '#17284477')
+  at(
+    x,
+    -12 * height + 8 * dive,
+    () => {
+      at(-8, 4, () => sprite(legs[stance], palette))
+      at(0, shift, () => {
+        at(-8, -3, () => sprite(shirt, palette))
+        at(-6, -12, () => sprite(haircuts[kit.cut], palette))
+        at(-6, -8, () => sprite(face, palette))
+        at(-1, -2, () => sprite([' 1 ', '11 ', ' 1 ', ' 1 ', '111'], { '1': ink }))
+        for (const side of [-1, 1]) {
+          const handX = side * Math.round(7 - 3 * conceded - 2 * dive) - Math.round(2 * low),
+            handY = Math.round(1 + 2 * low - 7 * dive - 10 * conceded)
+          const elbowY = Math.round(3 - 7 * conceded - 6 * dive)
+          line(side * 5 - 2, -2, side * 7 - 2, elbowY - 2, ink, 5)
+          line(side * 5 - 1, -1, side * 7 - 1, elbowY - 1, palette.r, 3)
+          at(
+            handX,
+            handY,
+            () =>
+              at(-3, -4, () =>
+                sprite([' ### # ', '#wwww# ', '#wwww##', '#wwwwd#', ' #bbb# ', '  ###  '], palette),
+              ),
+            -side,
+            1,
+          )
+        }
+      })
+    },
+    2,
+    height,
+    -1.42 * dive,
+  )
+}
+
 export function football(run: Run) {
+  goalkeeper(run)
   for (const item of run.fireballs) {
     if (item.taken) continue
     const y = item.y + Math.round(3 * Math.sin(run.clock * 5))
@@ -243,19 +306,19 @@ export function football(run: Run) {
   if (run.goalTime !== null) {
     const p = Math.min((run.clock - run.goalTime) * 3, 1)
     x = run.goalFrom.x + (goal + 44 - run.goalFrom.x) * p
-    y = run.goalFrom.y * (1 - p) - 10 * p - 30 * Math.sin(p * Math.PI)
+    y = run.goalFrom.y * (1 - p) - 10 * p - Math.min(30, 60 + run.goalFrom.y) * Math.sin(p * Math.PI)
   } else if (ball) {
     x = ball.x
     y = ball.y
     oval(x, 1, 9, 2, '#17284466')
-    if (!ball.rebound && !ball.fire) {
+    if (!ball.rebound && !ball.fire && (!ball.clearance || ball.age < 0.26)) {
       for (const side of [-1, 1])
         line(x - 9 * ball.direction, y + side * 5, x - 27 * ball.direction, y + side * 5, '#ffec50', 2)
       line(x, y, x - 37 * ball.direction, y, white, 2)
     }
   }
-  const hot = ball ? ball.fire && !ball.rebound : run.fireReady
-  if (hot) flame(x, y, run.clock, ball?.direction ?? 0)
+  const hot = ball && !ball.rebound ? ball.fire : run.fireReady
+  if (hot) flame(x, y, run.clock, ball && !ball.rebound ? ball.direction : 0)
   ballSprite(x, y, hot)
 }
 
@@ -297,7 +360,7 @@ export function defenders(run: Run) {
       rect(x - 30, top - 9, 60, 18, ink)
       text('CONTRÉ !', x, top, 16, '#ffde53')
     }
-    const step = Math.floor(run.defenseClock * 10 + index) % 4
+    const step = Math.floor(run.clock * 10 + index) % 4
     oval(x, 1, slide ? 21 : 13, 2, '#17284477')
     at(
       x,

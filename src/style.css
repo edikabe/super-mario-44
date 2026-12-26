@@ -299,15 +299,25 @@ main.touch {
   --chin: env(safe-area-inset-bottom);
   --key: clamp(46px, 6.7vw, 88px);
   --gap: clamp(8px, 1.2vw, 16px);
-  --rail: calc(2 * var(--key) + var(--gap) + var(--notch) + 26px);
+  --face-step: calc(1.2 * var(--key));
+  --rail-space: 26px;
+  --rail: calc(2 * var(--key) + var(--gap) + var(--notch) + var(--rail-space));
   --glass: min(100% - 2 * var(--rail), 100vh * 4 / 3);
   --side: calc((100% - var(--glass)) / 2);
   --thumb-x: calc((var(--side) + var(--notch)) / 2);
   --nav-key: clamp(38px, 5vw, 52px);
 }
+/* Give tablet thumbs more room without shrinking the buttons or the phone viewport. */
+@media (min-height: 500px) {
+  main.touch {
+    --face-step: calc(1.32 * var(--key));
+    --rail-space: calc(26px + 0.26 * var(--key));
+  }
+}
 @supports (height: 1dvh) {
   main.touch {
     height: 100dvh;
+    --key: clamp(46px, min(6.7vw, 19dvh), 88px);
     --glass: min(100% - 2 * var(--rail), 100dvh * 4 / 3);
   }
 }
@@ -330,10 +340,10 @@ main.touch {
   height: 58%;
 }
 .touch.portable {
-  background: linear-gradient(155deg, #34496c, #1c2a4d 45%, #202e51 65%, #384d70);
+  background: linear-gradient(160deg, #7876bf, #524e9b 40%, #4b4794 62%, #6762af);
   box-shadow:
     inset 0 4px #ffffff18,
-    inset 0 -5px #111f3d;
+    inset 0 -5px #32306d;
 }
 .portable #display {
   width: var(--glass);
@@ -358,9 +368,9 @@ main.touch {
   border-radius: 9px;
 }
 .portable nav button {
-  top: max(10px, min(9vh, 12vw));
-  background: #192846;
-  --lit: #455e84;
+  top: 9%;
+  background: #35316c;
+  --lit: #6967ae;
 }
 .portable #music {
   left: calc(var(--thumb-x) - var(--nav-key) - var(--gap) / 2);
@@ -398,66 +408,131 @@ main.touch {
   white-space: normal;
   line-height: 1;
 }
+/* The two halves of the rocker are continuous rectangular touch targets.
+   Only the plastic face tilts: the pointer never loses its sliding surface. */
+#touch {
+  --thumb-y: min(69%, 100% - var(--chin) - 1.12 * var(--key) - 14px);
+}
 #touch button {
-  --lit: #7585a9;
-  --shade: #0e1930;
-  --bg: #40547c;
-  top: 57%;
-  margin-top: calc(-0.5 * var(--key));
+  background: none;
+  border: none;
+  box-shadow: none;
+  translate: none;
+  filter: none;
+}
+.dpad,
+.face-keys {
+  position: absolute;
+  top: var(--thumb-y);
+}
+.dpad {
+  left: var(--thumb-x);
+  transform: translate(-50%, -50%);
+  width: calc(2.04 * var(--key));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 65%, #625eb1, #383474 80%);
+  box-shadow:
+    inset 0 3px 6px #211b546e,
+    0 2px 1px #b8b7ff61;
+}
+#touch .dpad button {
+  top: 0;
+  width: 50%;
+  height: 100%;
+  border-radius: 0;
+}
+.dpad [data-key='left'] {
+  left: 0;
+}
+.dpad [data-key='right'] {
+  right: 0;
+}
+.dpad svg {
+  width: 100%;
+  height: 100%;
+  shape-rendering: geometricPrecision;
+  fill: #565d80;
+  filter: drop-shadow(0 3px 2px #15133a99);
+}
+.dpad .west,
+.dpad .east {
+  filter: drop-shadow(0 1px 0 #ffffffcf);
+}
+.dpad [data-key='left'].down ~ svg {
+  transform: perspective(350px) rotateY(-12deg) rotate(-2deg);
+}
+.dpad [data-key='right'].down ~ svg {
+  transform: perspective(350px) rotateY(12deg) rotate(2deg);
+}
+.dpad [data-key='left'].down ~ svg .west,
+.dpad [data-key='right'].down ~ svg .east {
+  fill: #28205f;
+}
+.face-keys {
+  /* Project the centre spacing along the 20° diagonal of the recess. */
+  right: var(--thumb-x);
+  transform: translate(50%, -50%);
+  width: calc(var(--key) + 0.94 * var(--face-step));
+  height: calc(var(--key) + 0.342 * var(--face-step));
+}
+.face-keys::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(1.24 * var(--key) + var(--face-step));
+  height: calc(1.24 * var(--key));
+  border-radius: 100px;
+  transform: translate(-50%, -50%) rotate(-20deg);
+  background: linear-gradient(172deg, #35306a, #514b96);
+  box-shadow:
+    inset 0 3px 5px #171440aa,
+    0 2px 1px #bab7ff78;
+}
+#touch .face-keys button {
   width: var(--key);
   height: var(--key);
-  border-radius: 18%;
-  font-size: calc(0.44 * var(--key));
-  box-shadow:
-    inset 0 3px var(--lit),
-    inset 0 -5px var(--shade),
-    0 0 0 4px #121e39,
-    0 4px 0 4px #101930;
-}
-#touch [data-key='left'] {
-  left: calc(var(--thumb-x) - var(--key) - var(--gap) / 2);
-}
-#touch [data-key='right'] {
-  left: calc(var(--thumb-x) + var(--gap) / 2);
-}
-#touch svg {
-  height: 48%;
-}
-#touch button.down {
-  filter: brightness(1.3);
-  translate: 0 4px;
-}
-#touch [data-key='jump'],
-#touch [data-key='action'] {
   border-radius: 50%;
-  font-size: calc(0.65 * var(--key));
-  padding-bottom: 0.06em;
+  background: radial-gradient(circle at 42% 23%, #f5f6ff, #d6daec 47%, #a5abc4 85%);
+  color: #525876;
+  font:
+    900 calc(0.52 * var(--key)) / 1 Arial,
+    sans-serif;
+  text-shadow:
+    0 1px 1px #fff,
+    0 -1px 1px #555875;
+  box-shadow:
+    inset 0 2px 1px white,
+    inset 0 -3px 2px #989db7,
+    0 3px #707593,
+    0 2px 0 3px #1f1b43,
+    0 5px 5px 3px #17133577;
 }
-#touch [data-key='action'] {
-  right: calc(var(--thumb-x) + var(--gap) / 2);
-  top: 62%;
-  --bg: #ffdf46;
-  color: #182444;
-  --lit: #fff7aa;
-  --shade: #e8902d;
-  text-transform: uppercase;
+.face-keys [data-key='action'] {
+  left: 0;
+  bottom: 0;
 }
-#touch [data-key='jump'] {
-  right: calc(var(--thumb-x) - var(--key) - var(--gap) / 2);
-  top: 51%;
-  --bg: #fa5035;
-  --lit: #ff9860;
-  --shade: #bc2835;
+.face-keys [data-key='jump'] {
+  right: 0;
+  top: 0;
+}
+#touch .face-keys button.down {
+  translate: 0 3px;
+  background: linear-gradient(#b2b7d2, #dde0f2);
+  box-shadow:
+    inset 0 2px 4px #787b95,
+    0 0 0 3px #211e44;
 }
 .portable::after {
   content: '';
   position: absolute;
-  bottom: max(10%, var(--chin));
-  right: calc(var(--thumb-x) - 25px);
-  width: 50px;
-  height: 15px;
-  transform: skew(-20deg);
-  background: repeating-linear-gradient(to right, #101930 0 4px, #445777 4px 5px, transparent 5px 10px);
+  bottom: max(5%, var(--chin));
+  right: calc(var(--thumb-x) - 26px);
+  width: 52px;
+  height: min(18px, 4%);
+  transform: skew(-22deg);
+  background: repeating-linear-gradient(to right, #1f1d49 0 4px, #a29ddb 4px 5px, transparent 5px 9px);
   pointer-events: none;
 }
 .portable #credits {
@@ -555,13 +630,32 @@ p {
   color: #ffda50;
 }
 #panel button {
-  margin: calc(18 * var(--u)) auto 0;
+  width: calc(177 * var(--u));
+  margin: calc(15 * var(--u)) auto 0;
+  white-space: nowrap;
 }
 #home {
-  box-shadow: none;
-  background: none;
-  text-decoration: underline;
-  font-size: calc(15 * var(--u));
+  --bg: #365d97;
+  --lit: #6895cb;
+  --shade: #1a3766;
+  height: calc(28 * var(--u));
+  gap: calc(6 * var(--u));
+  font-size: calc(16 * var(--u));
+  text-shadow: 0 calc(1.5 * var(--u)) var(--shade);
+  box-shadow:
+    inset 0 calc(2 * var(--u)) var(--lit),
+    inset 0 calc(-3 * var(--u)) var(--shade),
+    0 0 0 calc(1.5 * var(--u)) #a1c6ec,
+    0 0 0 calc(4 * var(--u)) var(--dark),
+    0 calc(3 * var(--u)) 0 calc(4 * var(--u)) var(--dark);
+}
+#home svg {
+  width: calc(13 * var(--u));
+  color: #ffda50;
+  filter: drop-shadow(0 calc(1 * var(--u)) var(--shade));
+}
+.touch #home {
+  min-height: 44px;
 }
 @media (max-aspect-ratio: 1/1), (max-width: 700px) {
   #place {
@@ -581,6 +675,15 @@ p {
   }
   #panel p {
     margin: 0;
+  }
+}
+@media (max-width: 620px), (max-height: 270px) {
+  .portable #panel {
+    --u: 0.88px;
+    padding: 5px 12px 9px;
+  }
+  .portable #controls {
+    line-height: 1;
   }
 }
 @media (max-width: 620px) {

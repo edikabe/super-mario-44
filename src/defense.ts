@@ -19,7 +19,16 @@ export interface Challenge {
 // Pick a tactic once per duel. Neither pressing B nor the ball in flight
 // can change the timing after a defender has committed to a run.
 export function defend(e: Enemy, index: number, run: Run) {
-  const { defenseClock: clock, x, y, lineup } = run
+  const { clock, x, y, lineup } = run
+  if (e.retreatTo !== undefined) {
+    e.x = Math.max(e.retreatTo, e.x - 1.6)
+    e.y = Math.min(0, e.y + 1)
+    if (e.x === e.retreatTo) {
+      e.start = e.x
+      e.retreatTo = undefined
+    }
+    return
+  }
   const offset = x - e.start
   const phase = clock * (1.7 + index * 0.17) + index + lineup
   const patrol = e.start + Math.sin(phase) * e.range * 0.75
@@ -75,4 +84,30 @@ export function defend(e: Enemy, index: number, run: Run) {
     e.x = end + (patrol - end) * p
     if (p === 1) e.challenge = undefined
   }
+}
+
+// He steps out and sets himself low, leaving space above his shoulders.
+// A real save commits him to a dive. Never change stance in response to B.
+export interface Save {
+  at: number
+  x: number
+  low: number
+}
+export function keeperPose(goal: number, clock: number, lineup: number, save?: Save) {
+  const phase = (clock + lineup * 0.37) % 2.6
+  const out = phase < 1.4 ? Math.sin((Math.PI * phase) / 1.4) ** 2 : 0
+  const x = goal - 15 - 24 * out
+  const low = Math.min(1, out * 1.8)
+  if (save && clock - save.at < 1.18) {
+    const age = clock - save.at
+    const rise = Math.max(0, (age - 0.76) / 0.42)
+    const dive = Math.min(1, age / 0.16) * (1 - rise)
+    return {
+      x: save.x + (x - save.x) * rise - 9 * dive,
+      low: save.low + (low - save.low) * rise,
+      dive,
+      ready: false,
+    }
+  }
+  return { x, low, dive: 0, ready: true }
 }

@@ -1,5 +1,5 @@
 import { at, dot, gradient, ink, layer, line, poly, rect as r, rng, round, text, white } from './pixels.ts'
-import { cloud } from './scenery.ts'
+import { cloud } from './clouds.ts'
 import { kop } from './kop.ts'
 import type { Run } from './game.ts'
 
@@ -97,9 +97,10 @@ export function stadium(run: Run, w: number, h: number, base: number, maxCam: nu
   const center = run.goalX - 56 - maxCam + round(maxCam * parallax)
   const scene = layer(width, h, () => {
     r(0, 0, width, h, gradient(0, base * 0.52, '#5168c1', '#ff907b', '#ffe094'))
-    cloud(249, base - 224, 80, 11)
-    cloud(711, base - 222, 84, 66)
-    cloud(center, base - 218, 106, 21)
+    for (let x = 72; x < width; x += 172) {
+      const y = roof(x) - 4
+      if (base + y > 57) cloud(x, base + y, 'wisp', 'peach')
+    }
     at(0, base, () => {
       r(0, -196, width, 196, '#124757')
       canopy(width)

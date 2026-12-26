@@ -1,3 +1,4 @@
+import { cloud } from './clouds.ts'
 import { gwennHaDu } from './finale.ts'
 import { rect as r, oval, dot, poly, line, at, layer, white, ink, rng, gradient } from './pixels.ts'
 import { channelY, saltDelay, type Platform } from './game.ts'
@@ -83,7 +84,12 @@ export function marsh(w: number, h: number, base: number) {
     dot(w * 0.24, horizon - 57, 31, '#ffefab70')
     dot(w * 0.24, horizon - 57, 23, white)
     const rand = rng(44)
-    for (let i = 0; i < 38; i++) r(rand(w), rand(horizon), rand(90) + 12, rand(3) + 1, '#fff6dc64')
+    cloud(w * 0.68, Math.max(72, horizon - 109), 'bank')
+    for (let x = 34; x < w; x += 105 + rand(43)) {
+      if (Math.abs(x - w * 0.24) < 46) continue
+      cloud(x, horizon - 32 - rand(22), rand(2) ? 'trail' : 'wisp', 'haze')
+      if (Math.abs(x - w * 0.68) > 65) cloud(x + 17, horizon - 78 - rand(8), 'tuft', 'haze')
+    }
     for (let x = 0; x < w + 15; x += 24) oval(x, horizon, 33, 8 + rand(10), '#70958a')
   })
   const town = layer(204, 66, () => at(102, 66, ramparts))

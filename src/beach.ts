@@ -1,5 +1,5 @@
 import { rect as r, oval, dot, poly, line, at, layer, white, ink, round, rng, gradient } from './pixels.ts'
-import { cloud } from './scenery.ts'
+import { cloud, wisps } from './clouds.ts'
 import type { Platform, Run } from './game.ts'
 
 function villa(x: number, y: number, trim: string) {
@@ -51,10 +51,14 @@ export function bay(w: number, h: number, base: number) {
   const background = layer(width, h, () => {
     const rand = rng(44500)
     r(0, 0, width, h, gradient(0, horizon, '#208ded', '#73d8ff', '#fff1c7'))
-    for (let i = 0; i < width; i += 225) cloud(i, horizon - 74 - rand(32), 35 + rand(28), i)
+    wisps(width, horizon, 44500, 'haze', 192)
+    for (let x = 66; x < width; x += 211 + rand(45)) {
+      const y = Math.max(68, horizon - 102 - rand(21))
+      cloud(x, y, x === 66 || !rand(2) ? 'bank' : 'puff')
+    }
     if (h > 500) {
-      cloud(155, 132, 80, 89)
-      cloud(360, horizon - 242, 55, 7)
+      cloud(155, 132, 'bank', 'day', 2)
+      cloud(360, horizon - 242, 'puff')
     }
     dot(192, horizon - 112, 42, '#fff5b34d')
     dot(192, horizon - 112, 30, '#fffbc8')

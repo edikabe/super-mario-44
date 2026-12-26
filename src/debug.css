@@ -47,7 +47,6 @@ nav button[title^='Debug'] {
 }
 
 .portable nav button[title^='Debug'] {
-  top: auto;
-  bottom: max(7%, var(--chin));
+  top: calc(9% + var(--nav-key) + 10px);
   left: calc(var(--thumb-x) - var(--nav-key) / 2);
 }

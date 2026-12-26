@@ -4,7 +4,7 @@ Un jeu de plateformes en pixel art par **Edikabe**. De La Baule à Nantes, trave
 
 ## Jouer
 
-Le jeu se joue en **paysage uniquement**. Sur téléphone et tablette, l’écran de jeu est au format **4:3**, avec les commandes de chaque côté, hors de l’image. Glisse le pouce gauche entre les deux flèches pour changer de direction. À droite, le bouton rouge **A** permet de sauter (maintiens-le pour sauter plus haut), le jaune **B** sert aux actions. Tu peux courir, sauter et tirer en même temps.
+Le jeu se joue en **paysage uniquement**. Sur téléphone et tablette, l’écran de jeu est au format **4:3**, avec les commandes de chaque côté, hors de l’image. Glisse le pouce sur la croix directionnelle pour aller à gauche ou à droite. À droite, le bouton **A** permet de sauter (maintiens-le pour sauter plus haut), et **B** sert aux actions. Tu peux courir, sauter et tirer en même temps.
 
 Si tu tournes l’appareil en portrait pendant une partie, elle se met en pause. Repasse en paysage puis touche **Reprendre** pour continuer au même endroit.
 
@@ -17,7 +17,7 @@ Si tu tournes l’appareil en portrait pendant une partie, elle se met en pause.
 <details>
 <summary>Indices pour les dix tableaux (révèle les surprises du parcours)</summary>
 
-Les crabes, engrenages et rouleaux portent des pointes, et les guêpes mécaniques ont des pales dangereuses. On peut les éviter, mais seul un **cristal de sel de Guérande** permet de les détruire. La jauge sous le cristal indique le temps restant et vire à l’orange en fin de bonus. Chaque pression sur **B** lance un éclat qui vise en priorité un ennemi blindé devant toi. Un nouveau cristal réinitialise la jauge sans cumuler les durées. Une chute réinitialise les cristaux et les ennemis, sans modifier la récolte de biscuits.
+Les crabes, engrenages et rouleaux portent des pointes, et les guêpes mécaniques ont des pales dangereuses. On peut les éviter, mais seul un **cristal de sel de Guérande** permet de les détruire. Le cristal flotte derrière toi pendant trois secondes. Chaque pression sur **B** lance un éclat qui vise en priorité un ennemi blindé devant toi. Un nouveau cristal relance le bonus sans cumuler les durées. Une chute réinitialise les cristaux et les ennemis, sans modifier la récolte de biscuits.
 
 | Tableau | Passage clé |
 | --- | --- |
@@ -27,7 +27,7 @@ Les crabes, engrenages et rouleaux portent des pointes, et les guêpes mécaniqu
 | Saint-Brevin | Repère les poissons, les crabes et l’écume qui annonce les vagues. |
 | Navibus Loire | Embarque deux fois et surveille les mouettes au-dessus de la Loire. |
 | Les Machines de l’île | Évite les engrenages et les guêpes mécaniques, créatures imaginées pour le jeu. Les trois ressorts mènent au Grand Éléphant. Attention à la douche ! |
-| La Beaujoire | Le kop s’anime et les huit défenseurs varient leurs courses, feintes et duels aériens. Saute ou tire pendant le tacle. Attrape le ballon de feu en sautant après le drapeau : ton prochain tir traverse les défenseurs. Un but, sur un tir ou en conduisant le ballon, déclenche la fête puis le départ pour Commerce. |
+| La Beaujoire | Le kop s’anime et les huit défenseurs varient leurs courses, feintes et duels aériens. Saute ou tire pendant le tacle. Après le drapeau, le ballon de feu permet d’enchaîner les frappes pendant 2,75 secondes, à raison d’un défenseur par tir. Le gardien sort pour fermer l’angle. Tu peux tenter une reprise de volée. S’il fait un arrêt, il renvoie le ballon derrière toi : reviens le chercher pour tenter ta chance à nouveau. Un but, sur un tir ou en conduisant le ballon, déclenche la fête puis le départ pour Commerce. |
 | Commerce | Entre les deux trams de la ligne 1, la piste cyclable se parcourt en Biclown. Le pouet-pouet ne fait fuir que les pigeons tout proches. |
 | Biscuiterie LU | Adapte tes élans aux tapis roulants pour éviter les rouleaux et les biscuits au chocolat bondissants. |
 | Château d’Anne de Bretagne | Passe les gardes et les chauves-souris pour ouvrir la herse et libérer la princesse. |
@@ -65,7 +65,7 @@ npm run preview   # tester le build localement
 
 ### Tester un tableau directement
 
-Avec `npm run dev:debug`, ajoute `?menu` pour accéder directement à l’accueil ou choisis un tableau au clavier, à la manette ou à l’écran. Sur un serveur `npm run dev` déjà lancé, ajoute `?debug` à l’URL pour ouvrir le sélecteur ou `?debug=7` pour démarrer à la Beaujoire ou `?debug=8` pour Commerce. Les touches **1 à 9**, puis **0** pour le château, lancent ou relancent un tableau avec les compteurs à zéro. **F2** rouvre la liste. Pour tester le cristal face aux deux crabes, ouvre `?debug=1&fin=sel`. Pour tester le ballon de feu, ouvre `?debug=7&fin=feu`. Pour tester la célébration du kop, ouvre `?debug=7&fin=but` et tire. Pour arriver directement devant la borne Biclown, ouvre `?debug=8&fin=biclown`, ou `?debug=8&fin=pouet` pour essayer le klaxon près des pigeons. Pour admirer le Queen Mary 2 à quai, ouvre `?debug=3&fin=port` puis avance vers la droite pour le coup de sirène. Pour voir le dénouement sans refaire le trajet, utilise `?debug=10&fin=simple` ou `?debug=10&fin=132`. Ces raccourcis et les URL de debug sont désactivés dans le build public.
+Avec `npm run dev:debug`, ajoute `?menu` pour accéder directement à l’accueil ou choisis un tableau au clavier, à la manette ou à l’écran. Sur un serveur `npm run dev` déjà lancé, ajoute `?debug` à l’URL pour ouvrir le sélecteur ou `?debug=7` pour démarrer à la Beaujoire ou `?debug=8` pour Commerce. Les touches **1 à 9**, puis **0** pour le château, lancent ou relancent un tableau avec les compteurs à zéro. **F2** rouvre la liste. Pour tester le cristal face aux deux crabes, ouvre `?debug=1&fin=sel`. Pour tester le ballon de feu, ouvre `?debug=7&fin=feu`. Pour affronter le gardien devant le kop, ouvre `?debug=7&fin=but`. Pour arriver directement devant la borne Biclown, ouvre `?debug=8&fin=biclown`, ou `?debug=8&fin=pouet` pour essayer le klaxon près des pigeons. Pour admirer le Queen Mary 2 à quai, ouvre `?debug=3&fin=port` puis avance vers la droite pour le coup de sirène. Pour voir le dénouement sans refaire le trajet, utilise `?debug=10&fin=simple` ou `?debug=10&fin=132`. Ces raccourcis et les URL de debug sont désactivés dans le build public.
 
 ### Ressources
 

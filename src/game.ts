@@ -1,4 +1,4 @@
-import { defend, type Challenge } from './defense.ts'
+import { defend, keeperPose, type Save, type Challenge } from './defense.ts'
 export type GameEvent =
   | 'jump'
   | 'flag'
@@ -6,6 +6,7 @@ export type GameEvent =
   | 'spring'
   | 'win'
   | 'goal'
+  | 'save'
   | 'fall'
   | 'biscuit'
   | 'stomp'
@@ -92,6 +93,7 @@ export interface Enemy {
   dead?: boolean
   fleeing?: boolean
   challenge?: Challenge
+  retreatTo?: number
   blockedAt?: number
   launched?: { at: number; direction: number; fire: boolean }
 }
@@ -102,6 +104,7 @@ interface Shot {
   direction: number
   age: number
   fire: boolean
+  clearance?: { x: number; y: number; target: number }
   exposed?: Enemy
   rebound?: { x: number; y: number; time: number }
 }
@@ -626,6 +629,11 @@ function moveEnemy(e: Enemy, t: number) {
   }
 }
 export const dt = 1 / 120
+// From the pickup at full speed the third defender comes within range at
+// about 1.9 s. The fourth remains out of reach until just over 3 s.
+const fireDurationTicks = Math.round(2.75 / dt)
+const shotSpeed = 600,
+  ballGravity = 1250
 const saltDurationTicks = Math.round(3 / dt)
 export const stageLives = 3
 export class Run {
@@ -655,8 +663,14 @@ export class Run {
   goalTime: number | null = null
   goalFrom = { x: 0, y: 0 }
   fireballs: Item[] = []
-  defenseClock = 0
-  fireReady = false
+  private fireTicks = 0
+  get fireReady() {
+    return this.fireTicks > 0
+  }
+  private lastSave?: Save
+  get keeper() {
+    return keeperPose(this.goalX, this.goalTime ?? this.clock, this.lineup, this.lastSave)
+  }
   shot?: Shot
   private kickRequested = false
   crystals: Item[] = []
@@ -717,9 +731,9 @@ export class Run {
     this.honkedAt = -Infinity
     this.bikeDock = this.stage.biclown?.pickup
     this.lastSpring = undefined
-    this.defenseClock = 0
     this.fireballs = (this.stage.fireballs ?? []).map(([x, y]) => ({ x, y, taken: false }))
-    this.fireReady = false
+    this.fireTicks = 0
+    this.lastSave = undefined
     this.goalTime = null
     this.shot = undefined
     this.kickRequested = false
@@ -825,7 +839,7 @@ export class Run {
   }
   private scoreGoal(x: number, y: number) {
     if (this.shot?.fire) this.emit('blast', this.goalX + 18, -26)
-    this.fireReady = false
+    this.fireTicks = 0
     this.goalTime = this.clock
     this.vx = 0
     this.face = 1
@@ -833,7 +847,46 @@ export class Run {
     this.shot = undefined
     this.emit('goal', this.goalX + 20, -29)
   }
-  // One ball: a low shot, then a short arc back to the moving player's feet.
+  private trySave(x: number, y: number) {
+    if (x < this.goalX - 60) return false
+    const keeper = this.keeper
+    if (!keeper.ready || x < keeper.x - 16 || x > keeper.x + 12 || y < -51 + 16 * keeper.low) return false
+    this.lastSave = { at: this.clock, x: keeper.x, low: keeper.low }
+    // The beaten defender tracks back, leaving room to chase the clearance.
+    const target = this.x - 76
+    for (const e of this.enemies) {
+      if (e.dead || Math.abs(target - e.start) >= 60) continue
+      e.retreatTo = Math.min(e.x, target - 68)
+      e.challenge = undefined
+    }
+    this.shot = { x, y, vy: 0, age: 0, direction: -1, fire: false, clearance: { x, y, target } }
+    this.emit('save', x, y)
+    return true
+  }
+  // Unlike a rebound off a defender, this ball stays loose until retrieved.
+  private advanceClearance(ball: Shot, clearance: NonNullable<Shot['clearance']>) {
+    const { x, y, target } = clearance
+    const p = Math.min(1, ball.age / 0.64)
+    ball.x = x + (target - x) * p * (2 - p)
+    if (p === 1) ball.y = -10
+    else if (p < 0.6) {
+      const arc = p / 0.6
+      ball.y = y + (-10 - y) * arc - 47 * 4 * arc * (1 - arc)
+    } else {
+      ball.y = -10 - 12 * Math.sin((Math.PI * (p - 0.6)) / 0.4)
+    }
+    if (p >= 0.6 && Math.abs(ball.x - this.x) < 20 && Math.abs(ball.y - this.y + 12) < 21)
+      this.shot = undefined
+  }
+  private kickSpeedY(x: number, y: number) {
+    const distance = this.goalX - x
+    if (this.face < 0 || distance > 158 || distance <= 0) return this.support ? -110 : 60
+    // In the box a standing kick lifts over a crouching keeper. A volley
+    // from above the crossbar dips back under it, with no extra control.
+    if (this.support) return -305
+    const flight = Math.ceil(distance / (shotSpeed * dt)) * dt
+    return (-53 - y) / flight - (ballGravity / 2) * (flight + dt)
+  }
   private advanceBall() {
     if (this.goalTime !== null) return
     const footX = this.x + this.face * 20,
@@ -845,42 +898,44 @@ export class Run {
         x: footX,
         y: footY,
         fire: this.fireReady,
-        vy: this.support ? -110 : 60,
+        vy: this.kickSpeedY(footX, footY),
         direction: this.face,
         age: 0,
         exposed: this.enemies.find(
           (e) => this.isTackling(e) && Math.abs(e.x - this.x) < 145 && (e.x - this.x) * this.face > 0,
         ),
       }
-      this.fireReady = false
       this.emit(this.shot.fire ? 'fireKick' : 'kick', footX, footY)
     }
     const ball = this.shot
     if (!ball) {
+      if (this.face > 0 && this.trySave(footX, footY)) return
       if (footX >= this.goalX && footY >= -61) this.scoreGoal(footX, footY)
       return
     }
     ball.age += dt
+    if (ball.clearance) return this.advanceClearance(ball, ball.clearance)
     if (ball.rebound) {
       const { x, y, time } = ball.rebound
-      const p = Math.min(1, (ball.age - time) / (ball.fire ? 0.68 : 0.32))
+      const p = Math.min(1, (ball.age - time) / 0.32)
       ball.x = x + (footX - x) * p
       ball.y = y + (footY - y) * p - 45 * Math.sin(p * Math.PI)
       if (p === 1) this.shot = undefined
       return
     }
-    ball.x += ball.direction * 600 * dt
+    ball.x += ball.direction * shotSpeed * dt
     if (ball.fire) {
-      // A volley dives to grass level, then ploughs straight through the line.
+      // Even in midair the charged kick dives towards the first defender.
       ball.y += Math.max(-480 * dt, Math.min(480 * dt, -18 - ball.y))
     } else {
-      ball.vy += 1250 * dt
+      ball.vy += ballGravity * dt
       ball.y += ball.vy * dt
       if (ball.y >= -10) {
         ball.y = -10
         ball.vy = -Math.min(105, ball.vy * 0.65)
       }
     }
+    if (ball.direction > 0 && this.trySave(ball.x, ball.y)) return
     if (ball.direction > 0 && ball.x >= this.goalX && ball.y >= -61) {
       this.scoreGoal(ball.x, ball.y)
       return
@@ -899,12 +954,8 @@ export class Run {
       hit.blockedAt = this.clock
       this.emit('block', ball.x, ball.y)
     }
-    if (
-      (hit && !ball.fire) ||
-      ball.age >= (ball.fire ? 1.4 : 0.48) ||
-      ball.x <= 10 ||
-      ball.x >= this.goalX + 50
-    ) {
+    // Fire beats a block, but still rebounds at the first contact.
+    if (hit || ball.age >= 0.48 || ball.x <= 10 || ball.x >= this.goalX + 50) {
       ball.rebound = { x: ball.x, y: ball.y, time: ball.age }
     }
   }
@@ -919,7 +970,7 @@ export class Run {
       if (item.taken || Math.abs(item.x - this.x) >= 19 || Math.abs(item.y - this.y + 15) >= 24) continue
       item.taken = true
       if (kind === 'crystal') this.saltTicks = saltDurationTicks
-      else if (kind === 'ignite') this.fireReady = true
+      else if (kind === 'ignite') this.fireTicks = fireDurationTicks
       else this.score++
       this.emit(kind, item.x, item.y)
     }
@@ -984,6 +1035,7 @@ export class Run {
       return
     }
     if (this.saltTicks > 0) this.saltTicks--
+    if (this.fireTicks > 0) this.fireTicks--
     if (this.shower > 0) {
       this.shower += dt
       if (this.shower >= 3.2) this.enter(this.index + 1)
@@ -996,19 +1048,13 @@ export class Run {
       if (!this.wait && this.lives) this.spawn()
       return
     }
-    // Hold the strike while the camera follows the fireball. No blind running
-    // past biscuits (or into a defender) while the player is off screen.
-    if (this.shot?.fire) {
-      this.advanceBall()
-      return
-    }
-    if (this.onPitch) this.defenseClock += dt
     const oldY = this.y
     this.movePlatforms(axis)
     if (axis) this.face = axis
     const accel = this.onBike ? (this.support ? 1050 : 710) : this.support ? 1740 : 1110
     const target = axis * (this.onBike ? 244 : this.onPitch ? 195 : 166)
     this.vx += Math.max(-accel * dt, Math.min(accel * dt, target - this.vx))
+    if (this.shot?.clearance && this.x >= this.goalX - 66) this.vx = Math.min(0, this.vx)
     if (this.support) this.grace = 0.095
     if (this.buffer > 0 && this.grace > 0) {
       this.carrier = this.support?.stop ? this.support : undefined

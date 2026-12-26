@@ -11,7 +11,7 @@ function traverse(useCrystals: boolean) {
     [225, 412, 571, 727, 1225, 1386, 1530, 1713, 1910, 2113, 2300],
     [218, 376, 688, 970, 1207, 1391, 1570, 1748, 1956, 2340],
     [459, 629, 807, 1163, 1340, 1758, 1948],
-    [239, 476, 727, 967, 1215, 1457, 1697, 1947],
+    [239, 476, 727, 967, 1215, 1457, 1697, 1947, 2130],
     [242, 655, 956, 1360, 1638, 1910, 2180, 2440, 2844, 3218],
     [218, 356, 512, 719, 923, 1304, 1495, 1680, 1860, 2066, 2230],
     [235, 413, 599, 1205, 1385, 1582, 1776, 1956, 2120],
@@ -114,6 +114,10 @@ test('every lineup can be beaten by reading the slides, not by kicking at a fixe
       const game = new Run((e) => events.push(e), beaujoire, lineup)
       let seen = 0
       for (let i = 0; i < 16 / dt && game.onPitch && !game.falls; i++) {
+        if (game.shot?.clearance) {
+          game.tick(-1, false)
+          continue
+        }
         const e = game.enemies.find((e) => !e.dead && e.x > game.x)
         seen = e && game.isTackling(e) ? seen + 1 : 0
         if (e ? (timed ? seen === 14 : e.x - game.x < 55) : game.x > game.goalX - 160) game.action()
@@ -126,7 +130,7 @@ test('every lineup can be beaten by reading the slides, not by kicking at a fixe
       }
       assert.equal(game.falls, 0)
       assert.equal(game.stage.place, 'commerce')
-      assert.equal(events.filter((e) => e === 'kick').length, 9)
+      assert.equal(events.filter((e) => e === 'kick').length, 9 + events.filter((e) => e === 'save').length)
       assert.equal(events.filter((e) => e === 'tackle').length, 8)
       assert.equal(events.filter((e) => e === 'goal').length, 1)
       assert.equal(game.shot, undefined)
@@ -153,6 +157,7 @@ test('a goal celebrates once then switches to Commerce without walking into the 
   const events: GameEvent[] = []
   const game = new Run((e) => events.push(e), beaujoire)
   game.x = game.goalX - 135
+  game.clock = 0.24 // Lift the shot over the keeper as he comes out low.
   const x = game.x
   game.action()
   for (let i = 0; i < 0.6 / dt; i++) game.tick(0, false)
@@ -193,50 +198,143 @@ test('a wasp rotor hits beyond the hull, cannot be stomped, and leaves room abov
   }
 })
 
-test('one airborne pickup powers one penetrating shot, leaving all 13 biscuits reachable', () => {
-  const events: GameEvent[] = []
-  const game = new Run((e) => events.push(e), beaujoire)
-  const jumps = [239, 476, 727, 967, 1215, 1457, 1697, 1947]
-  for (let i = 0; i < 20 / dt && game.onPitch; i++) {
-    if (game.x >= jumps[0]) {
-      game.jump()
-      jumps.shift()
+test('one timed fire pickup can beat two or three defenders with separate kicks and keep all 13 biscuits', () => {
+  for (const kicks of [
+    [1190, 1350],
+    [1190, 1350, 1490],
+  ]) {
+    const events: GameEvent[] = []
+    const game = new Run((e) => events.push(e), beaujoire)
+    const jumps = [239, 476, 727, 967, 1215, 1457, 1697, 1947, 2130]
+    let next = 0
+    for (let i = 0; i < 16 / dt && game.onPitch; i++) {
+      if (game.x >= jumps[0]) {
+        game.jump()
+        jumps.shift()
+      }
+      if (game.x >= kicks[next]) {
+        game.action()
+        next++
+      }
+      game.tick(1, true)
     }
-    if (game.x >= 1190 && game.fireReady) game.action()
-    if (game.shot?.fire) game.action()
-    game.tick(1, true)
+    assert.equal(game.stage.place, 'commerce')
+    assert.equal(game.score, 13)
+    assert.equal(game.falls, 0)
+    assert.equal(game.fireReady, false)
+    assert.equal(game.fireballs.length, 0)
+    assert.equal(events.filter((e) => e === 'ignite').length, 1)
+    assert.deepEqual(
+      events.filter((e) => e === 'fireKick' || e === 'blast'),
+      kicks.flatMap(() => ['fireKick', 'blast']),
+    )
+    assert.ok(!events.includes('block') && !events.includes('kick'))
   }
-  assert.equal(game.stage.place, 'commerce')
-  assert.equal(game.score, 13)
-  assert.equal(game.falls, 0)
-  assert.equal(game.fireReady, false)
-  assert.equal(game.fireballs.length, 0)
-  assert.equal(events.filter((e) => e === 'ignite').length, 1)
-  assert.equal(events.filter((e) => e === 'fireKick').length, 1)
-  assert.equal(events.filter((e) => e === 'blast').length, 4)
-  assert.ok(!events.includes('block') && !events.includes('kick'))
 })
 
-test('a fall clears the fire charge and restores its pickup; a saved shot can score', () => {
-  const events: GameEvent[] = []
-  const game = new Run((e) => events.push(e), beaujoire)
-  game.checkpoint = true
-  game.x = game.fireballs[0].x
-  game.jump()
-  for (let i = 0; i < 1 / dt; i++) game.tick(0, true)
+function pickUpFire(game: Run) {
+  const item = game.fireballs[0]
+  game.x = item.x
+  game.y = item.y + 15
+  game.support = undefined
+  game.tick(0, false)
   assert.ok(game.fireReady)
+}
+
+test('fire lasts 2.75 seconds, including rebounds, and a final kick stays hot in flight', () => {
+  const game = new Run(undefined, beaujoire)
+  pickUpFire(game)
+  for (let i = 0; i < 2.75 / dt - 2; i++) game.tick(0, false)
+  game.action()
+  game.tick(0, false)
+  assert.ok(game.shot?.fire && game.fireReady)
+  game.tick(0, false)
+  assert.equal(game.fireReady, false)
+  for (let i = 0; i < 0.7 / dt; i++) game.tick(0, false)
+  assert.equal(game.enemies.filter((e) => e.launched?.fire).length, 1)
+  game.action()
+  game.tick(0, false)
+  assert.equal(game.shot?.fire, false)
+})
+
+test('fire rebounds off the first defender instead of scoring through him; a fall restores the pickup', () => {
+  const game = new Run(undefined, beaujoire)
+  pickUpFire(game)
+  game.x = game.goalX - 280
+  game.y = 0
+  game.action()
+  for (let i = 0; i < 0.12 / dt; i++) game.tick(1, false)
+  assert.ok(game.enemies.at(-1)?.launched?.fire)
+  assert.ok(game.shot?.rebound)
+  assert.ok(game.x > game.goalX - 270)
+  for (let i = 0; i < 0.6 / dt; i++) game.tick(0, false)
+  assert.equal(game.goalTime, null)
+  assert.equal(game.shot, undefined)
+  assert.equal(game.fireReady, true)
   game.fall()
   for (let i = 0; i < 1 / dt; i++) game.tick(0, false)
   assert.ok(!game.fireReady && !game.fireballs[0].taken)
-  game.x = game.fireballs[0].x
-  game.jump()
-  for (let i = 0; i < 1 / dt; i++) game.tick(0, true)
-  game.x = game.goalX - 370
+})
+
+test('a parried ball bounces behind the shooter and stays loose until chased down', () => {
+  const events: GameEvent[] = []
+  const game = new Run((e) => events.push(e), beaujoire)
+  game.x = game.goalX - 135
+  game.clock = 1.6
+  const from = game.x
   game.action()
-  for (let i = 0; i < 1 / dt; i++) game.tick(0, false)
-  assert.equal(events.filter((e) => e === 'blast').length, 2)
-  assert.equal(events.filter((e) => e === 'goal').length, 1)
-  assert.equal(game.fireReady, false)
+  for (let i = 0; i < 0.44 / dt; i++) game.tick(0, false)
+  assert.ok(game.shot?.clearance && game.shot.y < -32)
+  assert.ok(!game.keeper.ready && game.keeper.dive > 0)
+  for (let i = 0; i < 2 / dt; i++) {
+    game.action()
+    game.tick(0, false)
+  }
+  assert.equal(game.x, from)
+  assert.ok(game.shot.x < from - 60)
+  assert.equal(game.shot.y, -10)
+  assert.equal(game.goalTime, null)
+  assert.ok(game.keeper.ready)
+  assert.deepEqual(
+    events.filter((e) => e === 'kick' || e === 'save'),
+    ['kick', 'save'],
+  )
+  for (let i = 0; i < 1 / dt && game.shot; i++) game.tick(-1, false)
+  assert.equal(game.shot, undefined)
+  assert.equal(game.lives, 3)
+})
+
+test('a dribble can be stopped, but a quick recovery beats the keeper before he gets up', () => {
+  for (let lineup = 0; lineup < 12; lineup++) {
+    const events: GameEvent[] = []
+    const game = new Run((e) => events.push(e), beaujoire, lineup)
+    game.x = game.goalX - 116
+    for (let i = 0; i < 0.8 / dt; i++) game.tick(1, false)
+    assert.ok(game.shot?.clearance)
+    assert.equal(game.goalTime, null)
+    for (let i = 0; i < 1 / dt && game.shot; i++) game.tick(-1, false)
+    assert.equal(game.shot, undefined)
+    game.action()
+    for (let i = 0; i < 0.4 / dt; i++) game.tick(1, false)
+    assert.deepEqual(
+      events.filter((e) => e === 'save' || e === 'goal'),
+      ['save', 'goal'],
+    )
+    assert.equal(game.lives, 3)
+  }
+})
+
+test('a high volley dips under the crossbar even against a standing keeper', () => {
+  const game = new Run(undefined, beaujoire)
+  game.x = game.goalX - 135
+  game.clock = 1.4
+  game.jump()
+  for (let i = 0; i < 0.4 / dt; i++) game.tick(0, true)
+  assert.ok(game.y < -70)
+  game.action()
+  for (let i = 0; i < 0.3 / dt; i++) game.tick(0, true)
+  assert.notEqual(game.goalTime, null)
+  assert.ok(game.goalFrom.y >= -61 && game.goalFrom.y < -50)
 })
 
 test('a distant defender blocks the ball and stays up after it returns', () => {
