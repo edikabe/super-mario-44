@@ -132,7 +132,7 @@ test('all ten scenes and 132 biscuits are reachable without firing a crystal', (
 test('all 132 biscuits are reachable while shooting and dodging the remaining wasps', () => {
   const events = traverse(true)
   assert.equal(events.filter((e) => e === 'crystal').length, 11)
-  assert.equal(events.filter((e) => e === 'shatter').length, 11)
+  assert.equal(events.filter((e) => e === 'shatter').length, 12)
 })
 
 test('a collision with the first sand worm preserves biscuits and cannot duplicate them', () => {
@@ -894,7 +894,7 @@ test('Commerce: riders ignore the horn and salt, landing on them costs a heart',
   for (let i = 0; i < 160 && rider.x > game.x + 85; i++) game.tick(0, false)
   const before = rider.x
   game.action()
-  game.shards.push({ x: rider.x - 4, y: -15, direction: 1, ticks: 1 })
+  game.shards.push({ x: rider.x - 4, y: -15, vx: 560, vy: 0, ticks: 1 })
   game.tick(0, false)
   assert.equal(game.shards.length, 1)
   assert.equal(rider.x, before - rider.speed * dt)
@@ -1028,9 +1028,12 @@ test('the first salt gun is in Guérande, not on the beach', () => {
   assert.ok(game.enemies.find((e) => e.kind === 'crab')!.dead)
 })
 
-test('a shot keeps its muzzle height and heading even if the player jumps and turns', () => {
+test('a salt volley fans out around a straight centre even if the player jumps and turns', () => {
   const game = saltGun()
   game.enemies = []
+  // Shoot from the edge, so the two lower grains start over the gap.
+  game.x = 1958
+  game.platforms = [game.support!]
   game.action()
   const first = game.shards[0]
   const origin = game.x + saltMuzzle.x
@@ -1039,7 +1042,8 @@ test('a shot keeps its muzzle height and heading even if the player jumps and tu
   game.jump()
   for (let i = 0; i < 21; i++) game.tick(-1, true)
   game.action()
-  const second = game.shards[1],
+  assert.equal(game.shards.length, 10)
+  const second = game.shards[5],
     high = game.y + saltMuzzle.y
   assert.ok(high < first.y - 40)
   const left = game.x - saltMuzzle.x
@@ -1048,26 +1052,56 @@ test('a shot keeps its muzzle height and heading even if the player jumps and tu
   assert.ok(Math.abs(second.x - left + 25 * 560 * dt) < 1e-6)
   assert.equal(first.y, saltMuzzle.y)
   assert.equal(second.y, high)
+  for (const [i, grain] of game.shards.entries()) {
+    const right = i < 5
+    const ticks = right ? 46 : 25
+    assert.equal(Math.sign(grain.vx), right ? 1 : -1)
+    assert.ok(Math.abs(grain.y - (right ? first.y : high) - grain.vy * ticks * dt) < 1e-6)
+  }
+  assert.deepEqual(
+    game.shards
+      .slice(0, 5)
+      .map((g) => g.vy)
+      .sort((a, b) => a - b),
+    [-75, -36, 0, 36, 75],
+  )
   for (let i = 0; i < 35; i++) game.tick(0, false)
   assert.equal(game.shards.length, 0)
 })
 
-test('salt hits the first body in its path, without prioritizing armor or correcting a miss', () => {
+test('the two low grains break on the bank while the others fly on', () => {
+  const events: GameEvent[] = []
+  const game = new Run(
+    (e) => events.push(e),
+    stages.findIndex((s) => s.place === 'guerande'),
+  )
+  game.x = game.crystals[0].x
+  game.enemies = []
+  game.tick(0, false)
+  // Leave enough bank for the shallower grain to reach the ground.
+  game.x = game.support!.x + 12
+  game.action()
+  for (let i = 0; i < 52; i++) game.tick(0, false)
+  assert.equal(events.filter((e) => e === 'launch').length, 1)
+  assert.equal(events.filter((e) => e === 'saltDust').length, 2)
+  assert.equal(game.shards.length, 3)
+  assert.ok(game.shards.every((g) => g.vy <= 0))
+})
+
+test('a single volley hits separate heights but leaves an enemy outside the spread alone', () => {
   const game = saltGun()
-  const gull = game.enemies.find((e) => e.kind === 'gull')!
-  const [crab, high] = game.enemies.filter((e) => e.kind === 'crab')
-  for (const [i, e] of [high, gull, crab].entries()) {
-    e.start = e.x = game.x + 60 + i * 77
-    e.y = e.homeY = i === 0 ? -60 : 0
+  const [low, high] = game.enemies.filter((e) => e.kind === 'crab')
+  const outside = game.enemies.find((e) => e.kind === 'gull')!
+  for (const [i, e] of [low, high, outside].entries()) {
+    e.start = e.x = game.x + 215
+    e.y = e.homeY = [0, -44, -100][i]
     e.range = 0
   }
-  game.enemies = [crab, gull, high]
+  game.enemies = [outside, high, low]
   game.action()
   for (let i = 0; i < 60; i++) game.tick(0, false)
-  assert.ok(gull.dead && !crab.dead && !high.dead)
-  game.action()
-  for (let i = 0; i < 60; i++) game.tick(0, false)
-  assert.ok(crab.dead && !high.dead)
+  assert.ok(high.dead && low.dead && !outside.dead)
+  assert.equal(game.shards.length, 0)
 })
 
 test('a moving enemy can enter the line of fire after launch', () => {
@@ -1081,6 +1115,7 @@ test('a moving enemy can enter the line of fire after launch', () => {
   crab.y = crab.homeY = 0
   for (let i = 0; i < 30; i++) game.tick(0, false)
   assert.ok(crab.dead)
+  for (let i = 0; i < 18; i++) game.tick(0, false)
   assert.equal(game.shards.length, 0)
 })
 
@@ -1093,7 +1128,8 @@ test('an airborne salt shot can pass over the stunned count without curving down
   }
   assert.ok(game.saltPower && game.count?.vulnerable)
   game.jump()
-  for (let i = 0; i < 44; i++) game.tick(0, true)
+  // Fire at the apex, high enough for even the lowest grain to pass over him.
+  for (let i = 0; i < 63; i++) game.tick(0, true)
   game.action()
   const y = game.shards[0].y
   assert.ok(y < -game.count.height - 10)
@@ -1134,12 +1170,13 @@ test('the crabs keep separate patrols and a stationary volley cannot reach both'
 
 test('a single pickup allows repeated shots and expires after exactly three seconds of play', () => {
   const game = saltGun()
+  game.enemies = []
   game.action()
   game.action()
-  assert.equal(game.shards.length, 1)
+  assert.equal(game.shards.length, 5)
   for (let i = 0; i < 30; i++) game.tick(0, false)
   game.action()
-  assert.equal(game.shards.length, 1)
+  assert.equal(game.shards.filter((g) => g.ticks === 0).length, 5)
   for (let i = 30; i < 3 / dt - 1; i++) game.tick(0, false)
   assert.ok(game.saltPower > 0)
   game.tick(0, false)
@@ -1159,10 +1196,10 @@ test('two shots can land independently after the gun disappears', () => {
   game.action()
   for (let i = 0; i < 21; i++) game.tick(0, false)
   game.action()
-  assert.equal(game.shards.length, 2)
+  assert.equal(game.shards.filter((g) => g.vy === 0).length, 2)
   for (let i = 0; i < 5; i++) game.tick(0, false)
   assert.equal(game.saltPower, 0)
-  assert.equal(game.shards.length, 2)
+  assert.equal(game.shards.filter((g) => g.vy === 0).length, 2)
   for (let i = 0; i < 60; i++) game.tick(0, false)
   assert.equal(game.enemies.filter((e) => e.dead).length, 2)
 })
@@ -1178,7 +1215,7 @@ test('a fall restores the pickup and stage changes clear active shots', () => {
   game.x = game.crystals[0].x
   game.tick(0, false)
   game.action()
-  assert.equal(game.shards.length, 1)
+  assert.equal(game.shards.length, 5)
   game.enter(game.index + 1)
   assert.equal(game.shards.length, 0)
   assert.equal(game.saltPower, 0)

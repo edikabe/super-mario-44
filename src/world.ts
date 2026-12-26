@@ -42,38 +42,37 @@ import { brevin, cargo, surf } from './coast.ts'
 
 import { finale, curtainCall } from './finale.ts'
 import { moat } from './douves.ts'
-// Toy blunderbuss with a glass salt shaker on top. The loose pickup and the
-// equipped version share the same silhouette; (0,0) is the muzzle.
+// A country double-barrelled salt gun. All poses share one muzzle at (0, 0).
 function saltGun(held: boolean) {
-  const brass = '#ffad25',
-    wood = '#ac4627',
-    ice = '#42e9ff'
-  // Stock and grip
-  r(-38, -3, 8, 12, ink)
-  r(-34, -3, 21, 9, ink)
-  r(-28, 3, 7, 7, ink)
-  r(-36, -1, 7, 7, wood)
-  r(-34, -1, 15, 4, '#ff762c')
-  r(-35, -1, 10, 2, brass)
-  r(-26, 5, 3, 3, wood)
-  // Powder-blue shaker, heaped with coarse white salt
-  r(-17, -14, 11, 13, ink)
-  r(-16, -16, 9, 4, ink)
-  r(-15, -14, 7, 2, brass)
-  r(-15, -11, 7, 8, '#0985c5')
-  r(-15, -9, 5, 5, ice)
-  r(-14, -10, 2, 5, white)
-  r(-11, -9, 2, 2, white)
-  // Barrel and flared orange bell
-  r(-24, -5, 22, 10, ink)
-  r(-22, -3, 19, 6, '#24538c')
-  r(-21, -3, 16, 2, ice)
-  r(-21, -4, 3, 7, brass)
-  r(-7, -6, 7, 12, ink)
-  r(-5, -4, 3, 8, '#ff6423')
-  r(-5, -4, 3, 3, '#ffdc51')
+  const walnut = '#884326',
+    honey = '#d78139',
+    brass = '#ffc654'
+  // Curved cheek rest, checkered grip and brass butt plate.
+  poly(ink, -53, -3, -47, -3, -37, 0, -32, -3, -22, -3, -22, 5, -34, 5, -43, 10, -53, 11)
+  poly(walnut, -51, -1, -47, -1, -37, 2, -32, -1, -25, -1, -25, 3, -35, 3, -45, 8, -51, 9)
+  r(-51, -1, 2, 10, brass)
+  r(-48, 0, 6, 2, honey)
+  r(-44, 2, 6, 2, honey)
+  r(-46, 5, 3, 1, '#572a28')
+  // Twin blued barrels, raised sight, fore-end and external hammer.
+  r(-30, -4, 30, 8, ink)
+  r(-28, -3, 26, 2, '#adbdd1')
+  r(-28, 1, 26, 1, '#77859b')
+  r(-5, -6, 3, 2, ink)
+  r(-4, -6, 2, 1, brass)
+  r(-23, 3, 13, 4, ink)
+  r(-22, 3, 11, 2, honey)
+  r(-36, -6, 4, 5, ink)
+  r(-37, -7, 4, 2, ink)
+  r(-36, -6, 2, 2, brass)
+  r(-35, -4, 11, 9, ink)
+  r(-34, -2, 8, 5, brass)
+  r(-31, -1, 2, 2, '#8f592e')
+  r(-32, 4, 7, 5, ink)
+  r(-30, 4, 4, 3, brass)
+  r(-28, 4, 2, 2, ink)
   if (held)
-    for (const x of [-29, -16]) {
+    for (const x of [-39, -23]) {
       r(x, 1, 9, 8, ink)
       r(x + 1, 2, 6, 5, '#c1d9ff')
       r(x + 1, 2, 6, 3, white)
@@ -81,40 +80,42 @@ function saltGun(held: boolean) {
 }
 function saltPickup(x: number, y: number, t: number) {
   at(x, y + Math.sin(4 * t) * 3, () => {
-    dot(0, 0, 21, '#39faff50')
-    dot(0, 0, 16, '#ebffff70')
-    at(19, 3, () => saltGun(false))
-    sparkle(-12, -10, round(3 + 2 * Math.sin(6 * t)))
-    sparkle(15, 9, round(3 - 2 * Math.sin(6 * t)))
+    oval(0, 0, 30, 17, '#39faff50')
+    oval(0, 0, 26, 13, '#ebffff70')
+    at(25, -6, () => saltGun(false), 1, 1, -0.21)
+    sparkle(-16, -9, round(3 + 2 * Math.sin(6 * t)))
+    sparkle(17, 7, round(3 - 2 * Math.sin(6 * t)))
   })
 }
 function saltEffect(run: Run) {
   if (run.saltPower) {
+    const kick = run.recoil
     at(
       run.x,
       run.y + saltMuzzle.y,
       () => {
-        at(saltMuzzle.x - round(run.recoil * 4), 0, () => saltGun(true))
+        at(saltMuzzle.x - round(kick * 5), -round(kick * 3), () => saltGun(true), 1, 1, -kick * 0.08)
       },
       run.face,
       1,
     )
   }
-  for (const { x, y, direction, ticks } of run.shards) {
+  for (const { x, y, vx, vy, ticks } of run.shards) {
+    const center = vy === 0
     at(
       x,
       y,
       () => {
-        if (ticks < 7) sparkle(-4, 0, 9 - ticks)
-        for (let i = 1; i <= Math.min(5, ticks); i++) {
-          r(-i * 5 - 2, -1, 5, 3, i % 2 ? '#75faff' : '#dfffff')
-          r(-i * 5, i % 2 ? -4 : 4, 2, 2, white)
-        }
-        poly(ink, -7, 0, 0, -6, 8, 0, 0, 6)
-        poly('#24cfff', -5, 0, 0, -4, 6, 0, 0, 4)
-        r(-3, -2, 6, 3, '#edffff')
+        // Echo each grain's actual trajectory, including in a leftward volley.
+        const slope = vy / Math.abs(vx)
+        for (let d = 4; d <= (center ? 16 : 10) && d <= ticks * 4; d += 4)
+          r(-d, -d * slope, 3, 2, d <= 4 ? '#93fbff' : '#8defff91')
+        dot(0, 0, center ? 4 : 3, ink)
+        dot(0, 0, center ? 3 : 2, '#3edbff')
+        r(-1, -1, center ? 4 : 3, 2, '#ffffff')
+        if (center && ticks < 6) sparkle(-ticks * 4, 0, 9 - ticks)
       },
-      direction,
+      Math.sign(vx),
       1,
     )
   }

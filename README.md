@@ -11,7 +11,7 @@ Le jeu se joue en **paysage uniquement**, au format **4:3** (448 × 336 pixels).
 Si tu tournes l’appareil en portrait pendant une partie, elle se met en pause. Repasse en paysage puis touche **Reprendre** pour continuer au même endroit.
 
 - **← / →** ou **Q / D** : courir. **Espace**, **Z** ou **↑** : sauter. Garde la touche enfoncée pour les grands sauts.
-- **X**, **S** ou **↓** : action. À la Beaujoire, tire au ballon, même en plein saut. À Commerce, prends le Biclown à la borne, klaxonne en roulant et rends-le à la borne d’arrivée. À partir de Guérande, le **fusil à sel** permet de tirer droit devant toi pendant **3 secondes**, un tir par pression.
+- **X**, **S** ou **↓** : action. À la Beaujoire, tire au ballon, même en plein saut. À Commerce, prends le Biclown à la borne, klaxonne en roulant et rends-le à la borne d’arrivée. À partir de Guérande, le **fusil à sel** permet de tirer pendant **3 secondes**, une gerbe par pression.
 - **Échap** ou **P** : pause et reprise. La pause rappelle les commandes du périphérique actif.
 - **Note de musique** : si le navigateur bloque la lecture automatique, clique sur **Écouter** pour lancer le thème de l’accueil (« Tous à bord ! »). Ensuite, ce bouton coupe ou réactive la musique 8 bits originale. **Haut-parleur** : coupe ou réactive tout le son.
 - Chaque tableau commence avec **trois vies**. Après une chute, tu repars du dernier drapeau ou du début du tableau, en gardant tes biscuits. À zéro vie, **Réessayer** relance le tableau depuis le début : seuls ses biscuits sont à ramasser de nouveau.
@@ -19,7 +19,7 @@ Si tu tournes l’appareil en portrait pendant une partie, elle se met en pause.
 <details>
 <summary>Indices pour les dix tableaux (révèle les surprises du parcours)</summary>
 
-Les crabes, engrenages et rouleaux portent des pointes, et les guêpes mécaniques ont des pales dangereuses. On peut les éviter, mais seul le **fusil à sel de Guérande** permet de les détruire. Chaque pression sur **B** tire un éclat à l’horizontale. Il garde la hauteur et le sens du tir, même si tu sautes ou fais demi-tour. Il touche le premier ennemi sur son trajet, sans guidage. Un nouveau fusil relance les trois secondes sans les cumuler. Une chute réinitialise les bonus et les ennemis, sans modifier la récolte de biscuits.
+Les crabes, engrenages et rouleaux portent des pointes, et les guêpes mécaniques ont des pales dangereuses. On peut les éviter, mais seul le **fusil à sel de Guérande** permet de les détruire. Chaque pression sur **B** fait partir cinq grains de sel du vieux fusil de chasse. Celui du centre file à l’horizontale ; les quatre autres s’écartent en éventail. Les grains peuvent toucher plusieurs ennemis à des hauteurs différentes. Aucun ne suit sa cible ni tes mouvements après le tir. Un nouveau fusil relance les trois secondes sans les cumuler. Une chute réinitialise les bonus et les ennemis, sans modifier la récolte de biscuits.
 
 | Tableau | Passage clé |
 | --- | --- |

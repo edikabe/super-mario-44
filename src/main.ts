@@ -199,6 +199,7 @@ function burst(x: number, y: number, n: number, palette: 'ice' | 'fire' | 'norma
 }
 let entered = false
 function event(name: GameEvent, x = 0, y = 0) {
+  if (name === 'saltDust') return burst(x, y, 3, 'ice')
   if (!muted) effect(name)
   if (name === 'enter') {
     entered = true

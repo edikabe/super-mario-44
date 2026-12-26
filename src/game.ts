@@ -26,6 +26,7 @@ export type GameEvent =
   | 'crystal'
   | 'launch'
   | 'shatter'
+  | 'saltDust'
   | 'rewind'
   | 'projector'
   | 'chime'
@@ -713,7 +714,16 @@ const fireDurationTicks = Math.round(2.75 / dt)
 const shotSpeed = 600,
   ballGravity = 1250
 // The muzzle of the salt gun, relative to the player's feet.
-export const saltMuzzle = { x: 32, y: -15 }
+export const saltMuzzle = { x: 43, y: -15 }
+// A fixed fan: the central grain keeps its original trajectory, the edges
+// spread by 37.5 pixels either way over half a second. No target sampling.
+const saltFan = [
+  [560, 0],
+  [515, -36],
+  [530, 36],
+  [490, -75],
+  [475, 75],
+] as const
 const saltDurationTicks = Math.round(3 / dt)
 export const passageDuration = { rewind: 5.4, forward: 2.25, bridge: 4.5 }
 export const stageLives = 3
@@ -764,7 +774,7 @@ export class Run {
   get recoil() {
     return Math.max(0, 1 - (this.clock - this.lastLaunch) / 0.12)
   }
-  shards: { x: number; readonly y: number; readonly direction: number; ticks: number }[] = []
+  shards: { x: number; y: number; readonly vx: number; readonly vy: number; ticks: number }[] = []
   get saltPower() {
     return this.saltTicks / saltDurationTicks
   }
@@ -865,7 +875,7 @@ export class Run {
   }
   action() {
     if (this.passage || this.wait || this.gameOver || this.finished || this.shower) return
-    if (this.saltTicks) return this.launchShard()
+    if (this.saltTicks) return this.fireSalt()
     if (this.onPitch && !this.shot && this.goalTime === null) this.kickRequested = true
     const lane = this.stage.biclown
     if (!lane) return
@@ -890,28 +900,46 @@ export class Run {
       e.facing = e.x < x ? -1 : 1
     }
   }
-  private launchShard() {
+  private fireSalt() {
     if (this.clock - this.lastLaunch < 0.16) return
     this.lastLaunch = this.clock
     const x = this.x + this.face * saltMuzzle.x,
       y = this.y + saltMuzzle.y
-    this.shards.push({ x, y, direction: this.face, ticks: 0 })
+    for (const [speed, vy] of saltFan) this.shards.push({ x, y, vx: speed * this.face, vy, ticks: 0 })
     this.emit('launch', x, y)
   }
   private advanceShards() {
     for (let i = this.shards.length - 1; i >= 0; i--) {
       const shot = this.shards[i]
       // On the first tick include the length of the barrel for point-blank shots.
-      const from = shot.x - (shot.ticks === 0 ? shot.direction * saltMuzzle.x : 0)
-      shot.x += shot.direction * 560 * dt
+      const from = shot.x - (shot.ticks === 0 ? Math.sign(shot.vx) * saltMuzzle.x : 0)
+      const oldY = shot.y
+      shot.x += shot.vx * dt
+      shot.y += shot.vy * dt
       shot.ticks++
+      // Like the player's feet, descending grains land on one-way platforms.
+      if (shot.vy > 0) {
+        const floor = this.platforms.find(
+          (p) =>
+            shot.x >= p.x &&
+            shot.x <= p.x + p.w &&
+            oldY < p.y &&
+            shot.y >= p.y &&
+            (p.crackedAt === undefined || this.clock - p.crackedAt < saltDelay),
+        )
+        if (floor) {
+          this.shards.splice(i, 1)
+          this.emit('saltDust', shot.x, floor.y)
+          continue
+        }
+      }
       const left = Math.min(from, shot.x),
         right = Math.max(from, shot.x)
       const boss = this.count
       if (boss && boss.x >= left - 22 && boss.x <= right + 22 && shot.y >= -boss.height - 4 && shot.y <= 4) {
         this.shards.splice(i, 1)
         if (this.damageCount(boss)) return
-        this.emit('block', shot.x, shot.y)
+        if (shot.vy === 0) this.emit('block', shot.x, shot.y)
         continue
       }
       const hit = this.enemies.find((e) => {

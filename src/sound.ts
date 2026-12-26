@@ -45,7 +45,7 @@ export function unlock() {
   audio ??= new AudioContext()
   if (audio.state === 'suspended') audio.resume()
 }
-export function effect(name: GameEvent) {
+export function effect(name: Exclude<GameEvent, 'saltDust'>) {
   if (!audio) return
   if (name === 'honk') {
     // Two squeezes of a rubber bulb, a short squeak then a lower, longer one.
