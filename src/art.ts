@@ -197,6 +197,10 @@ export function player(
     x,
     y,
     () => {
+      // Draw the border on the canvas pixel grid, one pixel thinner than a sprite cell.
+      const grid = Math.max(1, round(scale))
+      const edge = Math.max(1, grid - 1)
+      const size = grid + 2 * edge
       const paint = (outline: boolean) => {
         function draw(rows: string[], top: number) {
           if (!outline) {
@@ -204,7 +208,9 @@ export function player(
             return
           }
           rows.forEach((row, j) => {
-            for (let i = 0; i < row.length; i++) if (row[i] !== ' ') r(i - 9, top + j - 1, 3, 3, ink)
+            for (let i = 0; i < row.length; i++) {
+              if (row[i] !== ' ') r((i - 8) * grid - edge, (top + j) * grid - edge, size, size, ink)
+            }
           })
         }
         if (leap && !armed)
@@ -237,7 +243,7 @@ export function player(
         draw(chef ? faceRows.slice(2) : faceRows, (chef ? -15 : -17) + nod)
         if (chef) draw(toque, -20 + nod)
       }
-      paint(true)
+      at(0, 0, () => paint(true), 1 / grid)
       paint(false)
       if (pose === 'idle' && t % 4 < 0.1) r(1, -15 + nod, 1, 1, palette.s)
     },

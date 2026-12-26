@@ -6,7 +6,7 @@ function crabOrRoller(roller: boolean, t: number) {
   if (roller) {
     r(-17, -9, 34, 6, ink)
     dot(0, -10, 11, ink)
-    dot(0, -10, 9, '#ff9b37')
+    dot(0, -10, 10, '#ff9b37')
     dot(0, -10, 7, '#b23c28')
     dot(0, -10, 4, '#ffcb64')
     dot(Math.sin(t * 6) * 6, -10 + Math.cos(t * 6) * 6, 2, white)
@@ -19,14 +19,14 @@ function crabOrRoller(roller: boolean, t: number) {
           r(4, -6, 9, 5, ink)
           r(10, -6, 4, 6, ink)
           dot(13, -11 + f, 6, ink)
-          dot(13, -11 + f, 4, '#ff4930')
+          dot(13, -11 + f, 5, '#ff4930')
           r(12, -17 + f, 3, 5, ink)
         },
         s,
         1,
       )
     oval(0, -9, 10, 8, ink)
-    oval(0, -9, 8, 6, '#ed302c')
+    oval(0, -9, 9, 7, '#ed302c')
     oval(0, -6, 5, 2, '#ff8b38')
     for (let x of [-6, 1]) {
       r(x, -18, 6, 9, ink)
@@ -62,11 +62,11 @@ function wasp(e: Enemy, t: number) {
       poly(ink, -26, -10, -14, -18, -13, -7)
       line(-22, -11, -16, -13, steel, 2)
       oval(-9, -14, 12, 8, ink)
-      oval(-9, -14, 10, 6, '#ffb32b')
+      oval(-9, -14, 11, 7, '#ffb32b')
       for (const x of [-16, -10]) line(x, -19, x + 3, -11, ink, 4)
       r(-14, -19, 8, 1, '#fff590')
       dot(0, -15, 11, ink)
-      dot(0, -15, 9, copper)
+      dot(0, -15, 10, copper)
       dot(0, -15, 7, brass)
       dot(0, -15, 5, ink)
       dot(0, -15, 3, '#777994')
@@ -76,7 +76,7 @@ function wasp(e: Enemy, t: number) {
         dot(x + 4, -26, 2, brass)
       }
       dot(12, -15, 10, ink)
-      dot(12, -15, 8, copper)
+      dot(12, -15, 9, copper)
       r(6, -19, 15, 9, ink)
       r(9, -17, 11, 5, '#ff362d')
       r(14, -17, 4, 4, '#ffde81')
@@ -108,7 +108,7 @@ function wasp(e: Enemy, t: number) {
       line(x * 0.75 - 1, y * 0.75 - 1, x - 1, y - 1, '#fd5136', 3)
     }
     dot(0, 0, 5, ink)
-    dot(0, 0, 3, brass)
+    dot(0, 0, 4, brass)
     r(-1, -2, 2, 2, white)
   })
 }
@@ -117,11 +117,11 @@ function wings(kind: 'bat' | 'gull' | 'pigeon', t: number) {
   if (kind === 'bat') {
     for (const s of [-1, 1]) {
       poly(ink, s * 4, -12, s * 17, -20 + flap, s * 20, -8 + flap, s * 12, -10 + flap, s * 6, -3)
-      poly('#9658b8', s * 6, -11, s * 16, -16 + flap, s * 17, -11 + flap, s * 11, -12 + flap, s * 6, -6)
+      poly('#9658b8', s * 6, -11, s * 16, -18 + flap, s * 18, -10 + flap, s * 11, -11 + flap, s * 6, -5)
       poly(ink, s * 9, -24, s * 2, -14, s * 7, -10)
     }
     dot(0, -10, 9, ink)
-    dot(0, -10, 7, '#483070')
+    dot(0, -10, 8, '#483070')
     r(-6, -12, 4, 3, '#ffcf39')
     r(2, -12, 4, 3, '#ffcf39')
     r(-2, -7, 4, 3, white)
@@ -132,28 +132,28 @@ function wings(kind: 'bat' | 'gull' | 'pigeon', t: number) {
     wing = gull ? '#83cce6' : '#625995'
   poly(ink, -8, -11, -19, -15, -15, -4, 0, -6)
   oval(-1, -8, 13, 8, ink)
-  oval(-1, -8, 11, 6, body)
+  oval(-1, -8, 12, 7, body)
   dot(9, -14, 8, ink)
-  dot(9, -14, 6, gull ? white : '#4a8598')
+  dot(9, -14, 7, gull ? white : '#4a8598')
   r(14, -14, 7, 5, ink)
   r(14, -13, 6, 3, '#ff9b26')
   eye(8, -18)
   poly(ink, 3, -10, -14, -21 + flap, -18, -17 + flap, -11, -9 + flap, 0, -4)
-  poly(wing, 1, -10, -13, -18 + flap, -10, -11 + flap, -2, -6)
+  poly(wing, 1, -10, -14, -19 + flap, -16, -17 + flap, -10, -10 + flap, -1, -6)
   r(-4, -2, 7, 2, '#ee762c')
 }
 function machine(kind: 'gear' | 'forklift', t: number) {
   if (kind === 'forklift') {
     r(-12, -16, 25, 11, ink)
-    r(-11, -15, 22, 8, '#ffb828')
+    r(-11, -15, 23, 9, '#ffb828')
     r(-8, -25, 15, 12, ink)
-    r(-5, -22, 9, 7, '#5ce7e9')
+    r(-6, -23, 11, 8, '#5ce7e9')
     r(9, -26, 4, 24, ink)
     r(10, -6, 12, 3, ink)
     r(9, -23, 2, 14, '#f77c38')
     for (const x of [-7, 6]) {
       dot(x, -4, 5, ink)
-      dot(x, -4, 2, '#889bbe')
+      dot(x, -4, 3, '#889bbe')
     }
     r(-4, -28, 5, 3, Math.sin(t * 14) > 0 ? '#ff3e1a' : '#ffe64c')
     return
@@ -163,7 +163,7 @@ function machine(kind: 'gear' | 'forklift', t: number) {
     r(Math.cos(a) * 11 - 3, Math.sin(a) * 11 - 16, 6, 6, ink)
   }
   dot(0, -13, 12, ink)
-  dot(0, -13, 10, '#ee8029')
+  dot(0, -13, 11, '#ee8029')
   dot(0, -13, 7, '#713937')
   dot(0, -13, 4, '#ffcc49')
   r(-3, -16, 6, 6, ink)
@@ -183,7 +183,7 @@ function fish(t: number) {
   poly(ink, -6, 5, -10, 12, 0, 9, 4, 6)
   poly(fin, -5, 6, -7, 10, 0, 8)
   poly(ink, -14, -3, -6, -8, 5, -9, 12, -7, 18, -2, 19, 3, 14, 7, 5, 9, -4, 8, -14, 3)
-  poly('#278576', -13, -1, -5, -6, 5, -7, 11, -5, 17, 0, 16, 3, 10, 6, -2, 6, -13, 2)
+  poly('#278576', -13, -2, -6, -7, 5, -8, 11, -6, 17, -1, 18, 3, 13, 6, 5, 8, -4, 7, -13, 2)
   poly('#a7d85d', -12, -1, 0, -4, 12, -4, 17, 0, 16, 4, 8, 7, -2, 6, -12, 2)
   poly('#ffe282', -11, 1, 1, 0, 16, 1, 15, 4, 8, 7, -2, 6)
   poly(white, -7, 3, 7, 4, 15, 3, 11, 6, 3, 7, -3, 6)
@@ -224,7 +224,7 @@ function shrimp(t: number) {
     r(x - 2, y - size + 1, 3, 2, '#ffdea4')
   }
   oval(5, -14, 9, 7, ink)
-  oval(5, -14, 7, 5, '#ff5c46')
+  oval(5, -14, 8, 6, '#ff5c46')
   r(1, -18, 5, 2, '#ffc384')
   r(10, -12, 6, 2, ink)
   eye(6, -18)
@@ -274,11 +274,11 @@ function worm(t: number) {
     const x = -12 + 5 * j,
       y = -6 - round(2 * Math.sin(t * 9 - j * 1.6))
     dot(x, y, 6, ink)
-    dot(x, y, 4, j % 2 ? '#ff8141' : '#ffb446')
+    dot(x, y, 5, j % 2 ? '#ff8141' : '#ffb446')
     r(x - 2, y - 2, 3, 1, white)
   }
   dot(9, -11, 9, ink)
-  dot(9, -11, 7, '#ff7945')
+  dot(9, -11, 8, '#ff7945')
   eye(6, -16)
   eye(12, -16)
   r(9, -8, 5, 2, ink)
@@ -313,7 +313,7 @@ function walker(guard: boolean, t: number) {
   for (const s of [-1, 1]) r(s * (6 + step) - 3, -6, 7, 6, ink)
   if (guard) {
     r(-10, -24, 21, 20, ink)
-    r(-8, -22, 17, 14, '#909abe')
+    r(-9, -23, 19, 16, '#909abe')
     r(-7, -22, 14, 3, white)
     r(-1, -18, 12, 6, ink)
     r(4, -17, 2, 3, '#ffda51')
@@ -324,12 +324,12 @@ function walker(guard: boolean, t: number) {
     r(8, -14, 5, 4, '#909abe')
     r(8, -14, 5, 1, white)
     dot(-5, -9, 8, ink)
-    dot(-5, -9, 6, '#c53347')
+    dot(-5, -9, 7, '#c53347')
     r(-6, -14, 2, 10, white)
     r(-9, -11, 8, 2, white)
   } else {
     r(-12, -23, 24, 20, ink)
-    r(-10, -21, 20, 16, '#da7937')
+    r(-11, -22, 22, 18, '#da7937')
     r(-9, -20, 18, 3, '#ffdb71')
     for (const x of [-8, -3, 3, 8]) dot(x, -7, 2, '#71323a')
     eye(-5, -16)
@@ -354,16 +354,16 @@ function gargoyle(t: number) {
   for (const s of [-1, 1]) {
     const x = s * 7 + round(Math.sin(t * 13) * 2)
     r(x - 5, -7, 11, 7, ink)
-    r(x - 3, -6, 7, 4, gray)
+    r(x - 4, -6, 9, 5, gray)
     poly(ink, s * 5, -9, s * 18, -25, s * 16, -11, s * 12, -12, s * 10, -8)
     poly(stone, s * 8, -11, s * 16, -21, s * 14, -13, s * 12, -14)
     poly(ink, s * 3, -17, s * 12, -29, s * 10, -16)
     poly(white, s * 6, -19, s * 10, -25, s * 9, -19)
   }
   oval(0, -11, 11, 9, ink)
-  oval(0, -11, 9, 7, stone)
+  oval(0, -11, 10, 8, stone)
   r(-9, -21, 19, 14, ink)
-  r(-7, -20, 15, 11, gray)
+  r(-8, -20, 17, 12, gray)
   for (const x of [-5, 3]) {
     dot(x, -16, 3, ink)
     dot(x, -16, 2, '#ff4320')
@@ -378,7 +378,7 @@ function specter(t: number) {
   dot(0, -16, 20, '#8fe7ff31')
   dot(0, -17, 15, '#2baadc66')
   dot(0, -17, 12, ink)
-  dot(0, -17, 10, '#4fdfea')
+  dot(0, -17, 11, '#4fdfea')
   for (let i = -10; i < 11; i++) {
     const length = 12 + round(3 * Math.sin(i * 0.65 + t * 7))
     r(i, -17, 1, length + 4, ink)
@@ -401,7 +401,7 @@ function serpent(e: Enemy, t: number) {
   for (let y = 21; y > e.y + 4; y -= 8) {
     const x = e.x + round(3 * Math.sin(y * 0.08 + t * 7))
     oval(x, y, 9, 7, ink)
-    oval(x, y, 7, 5, sea)
+    oval(x, y, 8, 6, sea)
     r(x - 4, y - 2, 3, 4, aqua)
   }
   at(e.x, e.y, () => {
@@ -409,11 +409,11 @@ function serpent(e: Enemy, t: number) {
       poly(ink, 6 * s, -4, 18 * s, -20, 16 * s, 2)
       poly(sea, 8 * s, -2, 16 * s, -15, 14 * s, 0)
       dot(7 * s, -9, 7, ink)
-      dot(7 * s, -9, 5, '#ffdf67')
+      dot(7 * s, -9, 6, '#ffdf67')
       r(7 * s - 2, -12, 3, 7, ink)
     }
     oval(0, 0, 15, 10, ink)
-    oval(0, 0, 13, 8, sea)
+    oval(0, 0, 14, 9, sea)
     oval(0, 1, 10, 6, '#761b54')
     for (const x of [-7, -2, 4]) poly(white, x, -4, x + 4, -4, x + 2, 2)
     r(-6, 4, 12, 2, aqua)
@@ -446,11 +446,11 @@ export function drawEnemy(e: Enemy, t: number) {
             return specter(t)
           case 'cone':
             poly(ink, -10, -2, -3, -23, 3, -23, 10, -2)
-            poly('#ff571e', -8, -2, -2, -21, 2, -21, 8, -2)
+            poly('#ff571e', -9, -2, -2, -22, 2, -22, 9, -2)
             r(-3, -15, 7, 3, white)
             r(-5, -9, 11, 3, white)
             r(-12, -4, 24, 4, ink)
-            r(-10, -3, 20, 2, '#ff762c')
+            r(-11, -3, 22, 2, '#ff762c')
             return
           case 'worm':
             return worm(t)
