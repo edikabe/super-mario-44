@@ -1,5 +1,14 @@
 # Historique des versions
 
+## [0.4.0](https://github.com/edikabe/super-mario-44/releases/tag/v0.4.0) — 26 décembre 2026
+
+### Des commandes taillées pour les pouces
+
+- **Commandes tactiles** : les zones d’appui dépassent les touches et le pad s’écarte de l’écran sur téléphone. Entre A et B, la touche la plus proche répond. En pause, les commandes restent visibles mais inactives.
+- **Retours d’appui** : les touches s’enfoncent avec un liseré jaune et un clic discret si le son est activé. Sur iPhone, le retour haptique peut se produire au relâchement, mais pas systématiquement lorsqu’un autre doigt maintient une direction.
+- **Son et musique** : le navigateur mémorise les deux réglages séparément, même après avoir fermé le jeu.
+- **Graphismes** : le 6 barré et le 4 griffonné s’invitent sur l’écran d’accueil. Les contours du personnage et des ennemis sont plus fins, les grains de sel plus petits et leurs traînées plus courtes.
+
 ## [0.3.0](https://github.com/edikabe/super-mario-44/releases/tag/v0.3.0) — 26 décembre 2026
 
 ### Du pont de Saint-Nazaire aux lances du château

@@ -1,6 +1,6 @@
 # 🐘 Super Mario 44 - Voyage en Loire-Atlantique
 
-**[Jouer sur GitHub Pages](https://edikabe.github.io/super-mario-44/)** · [Nouveautés de la version 0.3.0](CHANGELOG.md)
+**[Jouer sur GitHub Pages](https://edikabe.github.io/super-mario-44/)** · [Nouveautés de la version 0.4.0](CHANGELOG.md)
 
 Un jeu de plateformes en pixel art par **Edikabe**. De La Baule à Nantes, traverse dix tableaux et libère la princesse Pêche de Bretagne au château des ducs de Bretagne. Ramasse les **132 biscuits** (3 × 44) en une traversée pour débloquer la fin secrète. Le compteur sous le nom du tableau indique ta récolte locale : 14 biscuits à La Baule et à Guérande, 13 dans chacun des huit autres tableaux. Le chrono affiche le temps de jeu cumulé, hors pauses, sans limite de temps.
 
